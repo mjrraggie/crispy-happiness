@@ -17,7 +17,7 @@ def target(name, w):
     V[i] += np.stack(c, 1) * s * w
 M = 'macrodetails/'
 target(M + 'caucasian-male-young', .72); target(M + 'caucasian-male-old', .28)
-for k, w in (('averagemuscle', .45), ('maxmuscle', .55)):
+for k, w in (('averagemuscle', .75), ('maxmuscle', .25)):
     target(M + f'universal-male-young-{k}-averageweight', w); target(M + f'proportions/male-young-{k}-averageweight-idealproportions', w * .8)
     target(M + f'height/male-young-{k}-averageweight-maxheight', w * .25)
 for k, w in (('chin/chin-width-incr', .45), ('chin/chin-bones-incr', .45), ('chin/chin-prominent-incr', .25), ('head/head-age-incr', .35), ('head/head-square', .25)): target(k, w)
@@ -48,55 +48,66 @@ W0 /= np.maximum(W0.sum(1, keepdims=True), 1e-9)
 # --- arms in human proportion to his height
 for s_ in 'LR':
     sh, el, wr = (J(f'{q}.{s_}____head') for q in ('upperarm01', 'lowerarm01', 'wrist')); a1 = el - sh; L1 = np.linalg.norm(a1); a1 /= L1; a2 = wr - el; L2 = np.linalg.norm(a2); a2 /= L2
-    arm = W0[:, [i for i, n in enumerate(names) if n.endswith('.' + s_) and n.split('0')[0].split('1')[0].split('-')[0].rstrip('2345') in ('upperarm', 'lowerarm', 'wrist', 'metacarpal', 'finger')]].sum(1); sd = V[:, 0] * (1 if s_ == 'L' else -1) > 1.2
+    arm = W0[:, [i for i, n in enumerate(names) if n.endswith('.' + s_) and n.startswith(('upperarm', 'lowerarm', 'wrist', 'metacarpal', 'finger'))]].sum(1); sd = V[:, 0] * (1 if s_ == 'L' else -1) > 1.2
     jc = np.zeros(len(V)); jc[[v for n, v_ in bm['joints'].items() if n.split('____')[0].endswith('.' + s_) and any(n.startswith(q) for q in ('upperarm', 'lowerarm', 'wrist', 'metacarpal', 'finger')) and n != f'upperarm01.{s_}____head' for v in v_]] = 1; arm = np.maximum(arm * sd, jc)
-    V += arm[:, None] * .12 * (np.clip((V - sh) @ a1, 0, L1)[:, None] * a1 + np.clip((V - el) @ a2, 0, L2)[:, None] * a2)
+    V += arm[:, None] * (.28 * np.clip((V - sh) @ a1, 0, L1)[:, None] * a1 + .10 * np.clip((V - el) @ a2, 0, L2)[:, None] * a2)
     print('arm', s_, L1, L2, '->', np.linalg.norm(J(f'lowerarm01.{s_}____head') - sh), np.linalg.norm(J(f'wrist.{s_}____head') - J(f'lowerarm01.{s_}____head')))
-# --- close the hands round a grip
+# --- close the hands round a grip: every finger bone is bent until its skin meets the rubber
+SC = 1.84 / (V[:13380, 1].max() - V[:13380, 1].min()); cm = .01 / SC
 def rot(ax, a): ax = ax / np.linalg.norm(ax); K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); return np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K
-GC = {}; RG = .225; curl = {2: (58, 92, 52), 3: (68, 96, 55), 4: (72, 96, 56), 5: (72, 92, 54)}; Vn = V.copy()
+def about(R, h): L = np.eye(4); L[:3, :3] = R; L[:3, 3] = h - R @ h; return L
+unit = lambda v: v / np.linalg.norm(v)
+GC = {}; Vn = V.copy(); AN = vnormals = None
 for s, sx in (('L', 1), ('R', -1)):
-    lat = J(f'finger5-1.{s}____head') - J(f'finger2-1.{s}____head'); fd = J(f'finger3-1.{s}____head') - J(f'wrist.{s}____head'); fd /= np.linalg.norm(fd)
-    lat -= fd * lat.dot(fd); lat /= np.linalg.norm(lat); pn = np.cross(fd, lat)
-    if pn.dot([-sx, -1, 0]) < 0: pn = -pn
-    ax = np.cross(fd, pn); D = np.zeros_like(V); acc = np.zeros(len(V))
-    kn = np.mean([J(f'finger{q}-1.{s}____head') for q in (2, 3, 4, 5)], 0); base_ = kn + fd * .16 + pn * (RG + .02); DG = np.radians(40); ca = -lat * np.cos(DG) + fd * np.sin(DG); GC[s] = base_; CU = {}
+    H = lambda f, k: J(f'finger{f}-{k}.{s}____head'); wrj = J(f'wrist.{s}____head')
+    fd = unit(H(3, 1) - wrj); rad = H(2, 1) - H(5, 1); rad = unit(rad - fd * rad.dot(fd)); pn = np.cross(fd, rad); pn = pn if pn.dot([-sx, -1, 0]) > 0 else -pn
+    bend = np.cross(fd, pn)  # turning about this axis folds fingers toward the palm
+    lead = s == 'L'; r = (1.25 if lead else 1.15) * cm; th, dp = np.radians((27, 17) if lead else (24, 14)); ca = unit((rad * np.cos(th) + fd * np.sin(th)) * np.cos(dp) + pn * np.sin(dp)); pe = unit(pn - ca * pn.dot(ca)); across = np.cross(ca, pe); across *= np.sign(across.dot(fd))
+    base = H(5, 1) + fd * (.3 if lead else .55) * cm
+    palm = (W0[:, [i for i, n in enumerate(names) if n.endswith('.' + s) and (n.startswith('metacarpal') or n.startswith('wrist') or n[:9] in ('finger2-1', 'finger3-1', 'finger4-1', 'finger5-1'))]].sum(1) > .6) & (np.arange(len(V)) < 13380)
+    q = V[palm] - base; u = q @ across; ax_ = q @ ca; m = (abs(u) < r) & (ax_ > -2 * cm) & (ax_ < 7 * cm); h = q[m] @ pe + np.sqrt(r * r - u[m] ** 2)  # rest the rod on the palm's skin
+    c = base + pe * (np.percentile(h, 90) + (0 if lead else .05 * cm)); GC[s] = (c, ca, pn, fd); print('rod', s, 'depth cm', round((c - base) @ pn / cm, 2), 'n', m.sum(), 'palm', round(np.linalg.norm(H(3, 1) - wrj) / cm, 1), 'width', round((H(2, 1) - H(5, 1)) @ rad / cm, 1), 'hand', round(np.linalg.norm(J(f'finger3-3.{s}____tail') - wrj) / cm, 1))
+    def gap(P, R=r): d = P - c; d = d - np.outer(d @ ca, ca); return np.linalg.norm(d, axis=1) - R
+    TF = {}; rg = np.random.default_rng(3)
+    vf = {(f, k): V[(W0[:, names.index(f'finger{f}-{k}.{s}')] > .55) & (np.arange(len(V)) < 13380)] for f in range(1, 6) for k in (1, 2, 3)}
     for f in (2, 3, 4, 5):
-        js = [J(f'finger{f}-{k}.{s}____head') for k in (1, 2, 3)] + [J(f'finger{f}-3.{s}____tail')]; best = 9e9
-        def fk(a_):
-            o = js[0]; A_ = 0; pts = [o]
-            for k in range(3): A_ += a_[k]; o = o + rot(-ca if np.dot(-ca, ax) > 0 else ca, A_) @ (js[k + 1] - js[k]); pts.append(o)
-            return pts
-        def fc(a_):
-            P_ = fk(a_); c_ = 0
-            for k in range(3): v = (P_[k] + P_[k + 1]) / 2 - base_; v = v - ca * v.dot(ca); c_ += (np.linalg.norm(v) - RG) ** 2
-            return c_ + sum((a_[k] - q) ** 2 for k, q in enumerate((1.0, 1.45, .8))) * .012
-        a_ = np.array([1., 1.4, .8]); b_ = fc(a_); rr_ = np.random.default_rng(2)
-        for it in range(2500):
-            q_ = np.clip(a_ + rr_.normal(0, .15, 3), [.2, .6, .3], [1.6, 1.9, 1.4]); z = fc(q_)
-            if z < b_: a_, b_ = q_, z
-        CU[f] = a_
-    print('fingers', s, {k: np.degrees(v).round().tolist() for k, v in CU.items()})
-    dr_ = pn * .75 - np.cross(ca, pn) * np.sign(np.dot(np.cross(ca, pn), fd)) * .65; dr_ /= np.linalg.norm(dr_); tgt = base_ + ca * .80 + dr_ * (RG + .03); rg = np.random.default_rng(1); tt = J(f'finger1-3.{s}____tail')
-    def chain(p_):
-        T = np.eye(4); Ts = []
-        for k in (1, 2, 3):
-            h = J(f'finger1-{k}.{s}____head'); R = rot(fd, p_[0]) @ rot(pn, p_[1]) @ rot(ax, p_[2]) if k == 1 else rot(ax, p_[3] * .5) @ rot(pn, p_[4] * .5); L = np.eye(4); L[:3, :3] = R; L[:3, 3] = h - R @ h; T = T @ L; Ts.append(T)
-        return Ts
-    def cost(p_): T = chain(p_); tip = T[2][:3, :3] @ tt + T[2][:3, 3]; mid_ = T[1][:3, :3] @ J(f'finger1-3.{s}____head') + T[1][:3, 3]; return np.linalg.norm(tip - tgt) ** 2 * 4 + np.linalg.norm(mid_ - (tgt - ca * .28 + dr_ * .04)) ** 2 * 2 + (np.asarray(p_) ** 2).sum() * .02
-    p_ = np.zeros(5); c_ = cost(p_); sg = .6
-    for it in range(4000):
-        q_ = p_ + rg.normal(0, sg, 5); q_ = np.clip(q_, -1.3, 1.3); z = cost(q_)
-        if z < c_: p_, c_ = q_, z
-        sg = max(.02, sg * .999)
-    print('thumb', s, p_.round(2), round(c_, 3)); TH = chain(p_)
-    for f in (1, 2, 3, 4, 5):
-        T = np.eye(4)
-        for k in (1, 2, 3):
-            n = f'finger{f}-{k}.{s}'; h = J(n + '____head')
-            if f == 1: T = TH[k - 1]
-            else: R = rot(-ca if np.dot(-ca, ax) > 0 else ca, CU[f][k - 1]); L = np.eye(4); L[:3, :3] = R; L[:3, 3] = h - R @ h; T = T @ L
-            w = W0[:, names.index(n)]; D += w[:, None] * (V @ T[:3, :3].T + T[:3, 3] - V)
+        if f == 5 and not lead:  # the little finger overlaps the lead hand, a touch more open than its neighbour
+            q = pr - np.array([.1, .15, .1, 0]); T = about(rot(bend, q[0]), H(5, 1)); O = [T]
+            for k in (2, 3): T = T @ about(rot(bend, q[k - 1]), H(5, k)); O.append(T)
+            TF[5] = O; continue
+        R_ = r + (1.5 * cm if f == 5 and not lead else 0)  # the trail little finger rides on the lead index
+        pref = {2: (.7, 1.0, .5), 3: (.9, 1.2, .7), 4: (1.0, 1.25, .75), 5: (1.0, 1.2, .75)}[f] if lead else {2: (.75, 1.1, .6), 3: (1.0, 1.35, .8), 4: (1.05, 1.35, .8), 5: (.8, 1.2, .75)}[f]
+        def chain(p):
+            T = about(rot(pn, p[3]) @ rot(bend, p[0]), H(f, 1)); O = [T]
+            for k in (2, 3): T = T @ about(rot(bend, p[k - 1]), H(f, k)); O.append(T)
+            return O
+        def cost(p):
+            C = 0
+            for k, T in enumerate(chain(p)): g = np.sort(gap(vf[f, k + 1] @ T[:3, :3].T + T[:3, 3], R_)); g0 = g[:max(3, len(g) // 14)].mean() / cm; C += (g0 ** 2 * (3 if g0 < 0 else 1)) * (.35 if k == 0 else 1)
+            return C + .22 * sum((p[k] - pref[k]) ** 2 for k in range(3)) + .3 * (p[2] - .62 * p[1]) ** 2 + .6 * p[3] ** 2
+        p = np.array([*pref, 0.]); b = cost(p); sg = .3
+        for it in range(3500):
+            q = np.clip(p + rg.normal(0, sg, 4) * [1, 1, 1, .4], [.05, .3, .15, -.2], [1.6, 1.85, 1.3, .2]); z = cost(q); sg = max(.01, sg * .9985)
+            if z < b: p, b = q, z
+        pr = p; TF[f] = chain(p); print('finger', s, f, np.degrees(p).round(), 'miss', round(b, 3))
+    # thumb: pad resting on the rod, running down it, on the side the fingers leave open
+    pad = unit(-pe * .75 - across * .65) if lead else unit(pe * .25 - across * .95); tip = J(f'finger1-3.{s}____tail'); tgt = c + ca * ((c * 0 + H(1, 1) - c) @ ca + (6.6 if lead else 5.2) * cm) + pad * (r + .75 * cm)
+    def tch(p):
+        T = about(rot(rad, p[0]) @ rot(pn, p[1]) @ rot(fd, p[2]), H(1, 1)); O = [T]; hx = np.cross(unit(H(1, 3) - H(1, 2)), pn); hx = unit(hx)
+        for k in (2, 3): T = T @ about(rot(hx, p[k + 1]), H(1, k)); O.append(T)
+        return O
+    def tcost(p):
+        O = tch(p); t = O[2][:3, :3] @ tip + O[2][:3, 3]; m = O[2][:3, :3] @ H(1, 3) + O[2][:3, 3]; C = (np.linalg.norm(t - tgt) / cm) ** 2 * (.25 if lead else .6) + (np.linalg.norm(unit(t - m) - ca)) ** 2 * (1.5 if lead else .3)
+        for k, T in enumerate(O): g = np.sort(gap(vf[1, k + 1] @ T[:3, :3].T + T[:3, 3])); g0 = g[:max(3, len(g) // 14)].mean() / cm; C += g0 ** 2 * (4 if g0 < 0 else (0, .4, 1.5)[k])
+        return C + (1.5 if lead else .8) * (np.asarray(p[:3]) ** 2).sum() + .3 * (np.asarray(p[3:]) ** 2).sum()
+    p = np.zeros(5); b = tcost(p); sg = .5
+    for it in range(6000):
+        q = np.clip(p + rg.normal(0, sg, 5), [-.8, -.8, -.8, -.3, -.3], [.8, .8, .8, .8, .9]); z = tcost(q); sg = max(.01, sg * .999)
+        if z < b: p, b = q, z
+    TF[1] = tch(p); print('thumb', s, np.degrees(p).round(), 'miss', round(b, 3))
+    D = np.zeros_like(V)
+    for f in range(1, 6):
+        for k in (1, 2, 3): T = TF[f][k - 1]; D += W0[:, names.index(f'finger{f}-{k}.{s}')][:, None] * (V @ T[:3, :3].T + T[:3, 3] - V)
     Vn += D
 JJ = {n: J(n) for n in bm['joints']}; V = Vn
 W = np.zeros((len(V), len(SEG)))
@@ -131,7 +142,7 @@ for i in range(len(oP)): _on[i].discard(i)
 for it in range(3):  # calm the cloth and its skinning a little
     q = np.array([oP[list(n)].mean(0) if n else oP[i] for i, n in enumerate(_on)]); up_ = oP[:, 1:2] > 1.6; oP = np.where(up_, oP * .55 + q * .45, oP)
 for it in range(4): oW = oW * .5 + np.array([oW[list(n)].mean(0) if n else oW[i] for i, n in enumerate(_on)]) * .5
-oP = oP + normals(oP, oF) * .06
+oP = oP + normals(oP, oF) * .035
 hP, hW, hF, hU, hUV, _ = proxy('hair_short02.pack'); eP, eW, eF, eU, eUV, _ = proxy('eyes_high-poly.pack'); bP, bW, bF, bU, bUV, _ = proxy('eyebrows_eyebrow001.pack')
 FV = B['faceVerts'].reshape(-1, 4).astype(int); FU = B['faceUVs'].reshape(-1, 4).astype(int); UV = B['uvs'].reshape(-1, 2)
 BN = normals(V, FV); gone = np.zeros(len(V), bool); gone[dO] = True; gone[dS] = True
@@ -156,6 +167,13 @@ def loops0(F):
         L.append(lp)
     return L
 
+# the scalp sits just under the hair and takes its colour; ears are left alone
+_hd = np.where((W[:, SEG.index('head')] > .5) & (np.arange(len(V)) < 13380))[0]; _ey = JJ['eye.L____head']; _w = np.abs(V[_hd][(V[_hd][:, 1] > _ey[1] + .55) & (V[_hd][:, 1] < _ey[1] + .75), 0]).max(); scalp = np.zeros(len(V), bool)
+for i in _hd:
+    ear = abs(V[i][0]) > _w * .97 and V[i][1] < _ey[1] + .5
+    d_ = hP - V[i]; q_ = np.sqrt((d_ ** 2).sum(1)); k_ = q_.argmin()
+    if not ear and V[i][2] < _ey[2] - .35 and V[i][1] > _ey[1] - .35 and (q_[k_] < (.5 if V[i][1] > _ey[1] + .15 else .25) or V[i][1] > _ey[1] + .45): scalp[i] = True
+V = np.where(scalp[:, None], V - BN * .05, V)
 # --- cap: the scalp above a tilted band, pushed out and smoothed, plus a curved bill
 hj = JJ['head____head']; top = V[:13380][:, 1].max(); headV = W[:, SEG.index('head')] > .5; headV[13380:] = False
 eye = (JJ['eye.L____head'] + JJ['eye.R____head']) / 2; H = top - eye[1]; zf = V[headV][:, 2].max(); zb = V[headV][:, 2].min(); L = zf - zb
@@ -198,8 +216,19 @@ for s_, sx in (('L', 1), ('R', -1)):
     bt, bth, br = cyl(V[:13380]); near = (V[:13380, 0] * sx > 1.3); t, th, r_ = cyl(oP); m = (oP[:, 0] * sx > 1.9) & (t > hemT - 1.5) & (oP[:, 1] > 3.3) & (r_ < 1.3); want = r_.copy()
     for i in np.where(m)[0]:
         k = near & (abs(bt - min(t[i], hemT)) < .22) & (abs(np.angle(np.exp(1j * (bth - th[i])))) < .5) & (br < 1.3)
-        if k.any(): f_ = np.clip((t[i] - (hemT - 1.1)) / 1.1, 0, 1); lo = br[k].max() + .06 + .10 * f_; want[i] = max(r_[i], lo) if f_ < .6 else lo + .03
+        if k.any(): f_ = np.clip((t[i] - (hemT - 1.1)) / 1.1, 0, 1); lo = br[k].max() + .05 + .09 * f_; want[i] = min(max(r_[i], lo), lo + .06 + .10 * (1 - f_)) if f_ < .6 else lo + .02
     c = np.cos(th) * want; q = np.sin(th) * want; tn = np.minimum(t, hemT); tn[lp] = hemT; NP = a0 + tn[:, None] * ax + c[:, None] * u1 + q[:, None] * u2; oP[m] = NP[m]
+# --- soften the shoulder seams so the shirt drapes
+for it in range(10):
+    q = np.array([oP[list(n)].mean(0) if n else oP[i] for i, n in enumerate(_on)]); k_ = np.zeros(len(oP))
+    for s_ in 'LR': c_ = JJ[f'upperarm01.{s_}____head'] + [0, .35, 0]; k_ = np.maximum(k_, np.clip(1.7 - np.linalg.norm(oP - c_, axis=1), 0, 1))
+    k_[[v for l in loops0(oF) for v in l]] = 0; oP = oP + (q - oP) * (k_ * .55)[:, None]
+# --- press out any stray cloth vertex
+for it in range(3):
+    for i, n in enumerate(_on):
+        if len(n) > 3:
+            q = oP[list(n)]; m_ = q.mean(0); e_ = np.linalg.norm(q - m_, axis=1).mean()
+            if np.linalg.norm(oP[i] - m_) > .75 * e_: oP[i] = oP[i] * .3 + m_ * .7
 # --- tuck the shirt in and add a belt
 par = list(range(len(oP)))
 def root_(a):
@@ -242,22 +271,28 @@ glove = hand[FV].all(1)
 we, ww_ = JJ['lowerarm01.L____head'], JJ['wrist.L____head']; ga_ = (ww_ - we) / np.linalg.norm(ww_ - we); gt = (V - ww_) @ ga_; onL = W0[:, [i for i, n_ in enumerate(names) if n_.endswith('.L') and any(n_.startswith(q) for q in ('wrist', 'metacarpal', 'finger', 'lowerarm'))]].sum(1) > .6
 cut = -.30; gf = keep & onL[FV].all(1) & (np.where(onL, gt, -9)[FV].max(1) > cut); inner = keep & onL[FV].all(1) & (np.where(onL, gt, -9)[FV].min(1) > cut + .25)
 gP = V + BN * .014; low_g = gt < cut; gP = np.where((onL & low_g)[:, None], gP + (cut - gt)[:, None] * ga_, gP)
-emit('skin', V, BN, W, FV[keep & ~inner], FU[keep & ~inner], UV); emit('glove', gP, BN, W, FV[gf], FU[gf], UV)
+n_ = scalp[FV].sum(1); sc_ = (n_ >= 4) | (n_ >= 2) & (V[FV][:, :, 1].min(1) > _ey[1] + .3); emit('skin', V, BN, W, FV[keep & ~inner & ~sc_], FU[keep & ~inner & ~sc_], UV); emit('scalp', V, BN, W, FV[keep & sc_], FU[keep & sc_], UV); emit('glove', gP, BN, W, FV[gf], FU[gf], UV)
 emit('outfit', oP, normals(oP, oF), oW, oF, oU, oUV); emit('collar', RP, normals(RP, RF), RW, RF, RF, RUV)
 emit('belt', beP, normals(beP, beF), beW, beF, beF, np.zeros((len(beP), 2))); emit('buckle', bx, normals(bx, buF), buW, buF, buF, np.zeros((8, 2)))
 emit('shoes', sP, normals(sP, sF), sW, sF, sU, sUV); emit('cap', CP, normals(CP, CF), CW, CF, CF, CUV)
 hk = (hP[hF][:, :, 1] < line(hP[hF].reshape(-1, 3)).reshape(-1, 4) + .02).any(1); hP[:, 1] = np.minimum(hP[:, 1], line(hP) + .10); emit('hair', hP, normals(hP, hF), hW, hF[hk], hU[hk], hUV); emit('eyes', eP, normals(eP, eF), eW, eF, eU, eUV); emit('brows', bP, normals(bP, bF), bW, bF, bU, bUV)
 
 joints = {k: [round(float(x), 5) for x in (v - mid) * S] for k, v in JJ.items() if any(k.startswith(s) for s in ('root', 'spine', 'neck', 'head', 'clav', 'shoulder', 'upper', 'lower', 'wrist', 'pelvis', 'foot', 'toe1-1', 'finger2-1', 'finger3-1', 'finger5-1'))}
-grip = {}
-for s, sx in (('L', 1), ('R', -1)):
-    grip[s] = [round(float(x), 5) for x in (GC[s] - mid) * S]
-head = {'segments': SEG, 'joints': joints, 'grip': grip, 'parts': []}; blob = b''
+grip = {s: {'c': ((c - mid) * S).round(5).tolist(), 'ax': ca.round(5).tolist(), 'pn': pn.round(5).tolist(), 'fd': fd.round(5).tolist()} for s, (c, ca, pn, fd) in GC.items()}
+# half-way joints: skin shared by two bones follows a bone turned half as far, so joints keep their volume
+HALF = [(h + x, a + x, b_ + x) for x in 'LR' for h, a, b_ in (('hsh', 'clav', 'ua1'), ('hel', 'ua2', 'fa1'), ('hwr', 'fa2', 'hand'), ('hhp', 'pelvis', 'th1'), ('hkn', 'th2', 'shin'))]; HALF = [(h, 'pelvis' if a.startswith('pelvis') else a, b_) for h, a, b_ in HALF]; SEG2 = SEG + [h for h, _, _ in HALF]
+def halve(w):
+    w = np.concatenate([w, np.zeros((len(w), len(HALF)))], 1)
+    for k, (h, a, b_) in enumerate(HALF):
+        A = [SEG.index(a)] + ([SEG.index('chest')] if h[:3] == 'hsh' else []); B_ = SEG.index(b_); wa = w[:, A].sum(1); m = np.minimum(wa, w[:, B_]); w[:, A] *= np.where(wa > 1e-6, 1 - m / np.maximum(wa, 1e-6), 1)[:, None]; w[:, B_] -= m; w[:, len(SEG) + k] = 2 * m
+    return w
+head = {'segments': SEG, 'half': HALF, 'joints': joints, 'grip': grip, 'parts': []}; blob = b''
 def put(a):
     global blob
     while len(blob) % 4: blob += b'\0'
     o = len(blob); blob += a.tobytes(); return o
 for name, P, N, w, uv, t in parts:
+    w = halve(w)
     P = (P - mid) * S; lo, hi = P.min(0), P.max(0); q = np.round((P - lo) / (hi - lo) * 65535).astype('<u2'); idx = np.argsort(-w, 1)[:, :4]; ww = np.take_along_axis(w, idx, 1); ww /= ww.sum(1, keepdims=True); wq = np.round(ww * 255).astype('u1')
     wq[:, 0] = 255 - wq[:, 1:].sum(1)
     head['parts'].append({'name': name, 'n': len(P), 'lo': lo.round(5).tolist(), 'hi': hi.round(5).tolist(), 'p': put(q), 'nr': put(np.round(N * 127).astype('i1')), 'uv': put(uv.astype('<f4')), 'si': put(idx.astype('u1')), 'sw': put(wq), 'ix': put(t.astype('<u2')), 'ni': int(t.size)})

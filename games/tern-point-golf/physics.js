@@ -7,19 +7,19 @@
 
   // ball speed mph, launch deg, spin rpm
   const BAG = [
-    { id: 'DR', name: 'Driver', mph: 167, la: 10.9, rpm: 2686, kind: 'wood', loft: 10, len: 1.06 },
-    { id: '3W', name: '3 wood', mph: 158, la: 9.2, rpm: 3655, kind: 'wood', loft: 15, len: 1.02 },
-    { id: 'HY', name: 'Hybrid', mph: 146, la: 10.2, rpm: 4437, kind: 'wood', loft: 19, len: 0.99 },
-    { id: '4i', name: '4 iron', mph: 137, la: 11, rpm: 4836, kind: 'iron', loft: 23, len: 0.96 },
-    { id: '5i', name: '5 iron', mph: 132, la: 12.1, rpm: 5361, kind: 'iron', loft: 26, len: 0.95 },
-    { id: '6i', name: '6 iron', mph: 127, la: 14.1, rpm: 6231, kind: 'iron', loft: 30, len: 0.94 },
-    { id: '7i', name: '7 iron', mph: 120, la: 16.3, rpm: 7097, kind: 'iron', loft: 34, len: 0.93 },
-    { id: '8i', name: '8 iron', mph: 115, la: 18.1, rpm: 7998, kind: 'iron', loft: 38, len: 0.92 },
-    { id: '9i', name: '9 iron', mph: 109, la: 20.4, rpm: 8647, kind: 'iron', loft: 42, len: 0.91 },
-    { id: 'PW', name: 'Pitching wedge', mph: 102, la: 24.2, rpm: 9304, kind: 'wedge', loft: 46, len: 0.9 },
-    { id: 'GW', name: 'Gap wedge', mph: 94, la: 27, rpm: 9700, kind: 'wedge', loft: 51, len: 0.9 },
-    { id: 'SW', name: 'Sand wedge', mph: 85, la: 30.5, rpm: 10000, kind: 'wedge', loft: 56, len: 0.9 },
-    { id: 'LW', name: 'Lob wedge', mph: 76, la: 37, rpm: 10200, kind: 'wedge', loft: 60, len: 0.9 },
+    { id: 'DR', name: 'Driver', mph: 167, la: 10.9, rpm: 2686, kind: 'wood', loft: 10, len: 1.14 },
+    { id: '3W', name: '3 wood', mph: 158, la: 9.2, rpm: 3655, kind: 'wood', loft: 15, len: 1.09 },
+    { id: 'HY', name: 'Hybrid', mph: 146, la: 10.2, rpm: 4437, kind: 'wood', loft: 19, len: 1.02 },
+    { id: '4i', name: '4 iron', mph: 137, la: 11, rpm: 4836, kind: 'iron', loft: 23, len: .98 },
+    { id: '5i', name: '5 iron', mph: 132, la: 12.1, rpm: 5361, kind: 'iron', loft: 26, len: .965 },
+    { id: '6i', name: '6 iron', mph: 127, la: 14.1, rpm: 6231, kind: 'iron', loft: 30, len: .95 },
+    { id: '7i', name: '7 iron', mph: 120, la: 16.3, rpm: 7097, kind: 'iron', loft: 34, len: .94 },
+    { id: '8i', name: '8 iron', mph: 115, la: 18.1, rpm: 7998, kind: 'iron', loft: 38, len: .93 },
+    { id: '9i', name: '9 iron', mph: 109, la: 20.4, rpm: 8647, kind: 'iron', loft: 42, len: .92 },
+    { id: 'PW', name: 'Pitching wedge', mph: 102, la: 24.2, rpm: 9304, kind: 'wedge', loft: 46, len: .91 },
+    { id: 'GW', name: 'Gap wedge', mph: 94, la: 27, rpm: 9700, kind: 'wedge', loft: 51, len: .91 },
+    { id: 'SW', name: 'Sand wedge', mph: 85, la: 30.5, rpm: 10000, kind: 'wedge', loft: 56, len: .91 },
+    { id: 'LW', name: 'Lob wedge', mph: 76, la: 37, rpm: 10200, kind: 'wedge', loft: 60, len: .91 },
     { id: 'PT', name: 'Putter', mph: 0, la: 0, rpm: 0, kind: 'putter', loft: 3, len: 0.88 }
   ];
 
