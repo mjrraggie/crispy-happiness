@@ -154,13 +154,22 @@
       if (f > -14 && r() < 0.75 || noise(x * 0.08, y * 0.08) < -0.18 && r() < 0.7) continue;
       tufts.push(x, height(x, -y), -y, 0.6 + r() * 0.8, r() * 6.28);
     }
+    // a covered grandstand behind the green, where the ground allows one
+    let stand = null; {
+      const F = H.fairway, l = F[F.length - 1], a0 = Math.atan2(my - l[1], mx - l[0]), L = 24, W = 8; let best = 99;
+      for (let k = -9; k <= 9; k++) { const a = a0 + k * .13, dx = Math.cos(a), dy = Math.sin(a); let d = 6; while (d < 40 && sdGreen(mx + dx * d, my + dy * d) > -11.5) d += .5;
+        let lo = 99, hi = -99, ok = true; for (let u = -6; u <= 6 && ok; u++) for (let v = 0; v <= 4; v++) { const x = mx + dx * (d + v * 2) - dy * u * 2, y = my + dy * (d + v * 2) + dx * u * 2, g = height(x, -y); lo = Math.min(lo, g); hi = Math.max(hi, g); if (sdLand(x, y) < 2.5 || sdBunk(x, y) > -1.5 || sdFair(x, y) > -5 || sdGreen(x, y) > -9 || g < 2) { ok = false; break; } }
+        const cost = Math.abs(k) * .16 + Math.max(0, hi - lo - 1.2) * .5; if (ok && hi - lo < 4.5 && cost < best) { best = cost; stand = { x: mx + dx * d, z: -(my + dy * d), dx, dz: -dy, L, W, hi, lo }; } }
+      if (stand) { const s = stand; s.uv = (x, z) => { const X = x - s.x, Z = z - s.z; return [X * s.dz * -1 + Z * s.dx, X * s.dx + Z * s.dz]; }; s.at = (u, v) => [s.x - s.dz * u + s.dx * v, s.z + s.dx * u + s.dz * v]; s.has = (x, z, m) => { const q = s.uv(x, z); return Math.abs(q[0]) < L / 2 + m && q[1] > -m && q[1] < W + m; };
+        const clear = (A, m) => { for (let q = A.length; q--;) if (s.has(A[q].x, A[q].z, m)) A.splice(q, 1); }; clear(trees, 4.5); clear(bushes, 1.4); for (let q = tufts.length - 5; q >= 0; q -= 5) if (s.has(tufts[q], tufts[q + 2], .8)) tufts.splice(q, 5); }
+    }
     const cell = 12, map = new Map();
     for (const t of trees) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = (Math.floor(t.x / cell) + a) * 4096 + Math.floor(t.z / cell) + b; (map.get(k) || map.set(k, []).get(k)).push(t); }
     const none = [], near = (x, z) => map.get(Math.floor(x / cell) * 4096 + Math.floor(z / cell)) || none;
 
     return {
       i, H, name: H.name, par: H.par, note: H.note, sky: H.sky, bounds: { X0, X1, Y0, Y1 }, ax, ay, nx, ny, h, gx, gy,
-      height, grad, surface, near, hole, holeR, wind, base: 0, trees, bushes, tufts, drop: H.drop, green: { x: mx, z: -my },
+      height, grad, surface, near, hole, holeR, wind, base: 0, trees, bushes, tufts, stand, drop: H.drop, green: { x: mx, z: -my },
       sd: { land: sdLand, fair: sdFair, green: sdGreen, bunk: sdBunk, tee: sdTee },
       tee: { x: 0, z: 0, y: height(0, 0) }, aimAt: H.aim ? { x: H.aim[0], z: -H.aim[1] } : { x: hole.x, z: hole.z },
       yards: Math.round((H.aim ? Math.hypot(H.aim[0], H.aim[1]) + Math.hypot(H.aim[0] - pin[0], H.aim[1] - pin[1]) : Math.hypot(pin[0], pin[1])) * 1.09361)

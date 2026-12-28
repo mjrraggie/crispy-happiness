@@ -17,7 +17,7 @@
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 4; return t;
   }
   async function load(base, onP) {
-    const file = async n => { const r = await fetch(base + n); if (!r.ok) throw Error(n); return r; }, b = await (await file('golfer.bin')).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n; onP && onP();
+    const file = async n => { const r = await fetch(base + n); if (!r.ok) throw Error(n); return r; }, b = Uint8Array.from(atob((await (await file('golfer.json')).json()).data), c => c.charCodeAt(0)).buffer, n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n; onP && onP();
     const tex = async (f, srgb) => { const t = await new T.TextureLoader().loadAsync(base + f); t.flipY = true; if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; onP && onP(); return t; };
     const [skin, cloth, clothN, shoes, hair, eyes, brows] = await Promise.all([tex('skin.jpg', 1), tex('cloth.jpg', 1), tex('cloth_n.jpg'), tex('shoes.jpg', 1), tex('hair.png', 1), tex('eyes.png', 1), tex('brows.png', 1)]);
     const S = o => new T.MeshStandardMaterial(Object.assign({ metalness: 0, envMapIntensity: .8 }, o)), ns = new T.Vector2(.9, .9);

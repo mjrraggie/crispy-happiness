@@ -1,6 +1,6 @@
-"""Builds golfer.bin and its textures from the CC0 MakeHuman data in the npm package ara3d-data.
+"""Builds golfer.json and its textures from the CC0 MakeHuman data in the npm package ara3d-data.
 Usage: python3 -I build_golfer.py <ara3d-data/package/assets> <output folder>"""
-import gzip, json, struct, sys
+import base64, gzip, json, struct, sys
 import numpy as np
 from PIL import Image, ImageFilter
 A, OUT = sys.argv[1].rstrip('/') + '/', sys.argv[2].rstrip('/') + '/'
@@ -261,7 +261,7 @@ for name, P, N, w, uv, t in parts:
     P = (P - mid) * S; lo, hi = P.min(0), P.max(0); q = np.round((P - lo) / (hi - lo) * 65535).astype('<u2'); idx = np.argsort(-w, 1)[:, :4]; ww = np.take_along_axis(w, idx, 1); ww /= ww.sum(1, keepdims=True); wq = np.round(ww * 255).astype('u1')
     wq[:, 0] = 255 - wq[:, 1:].sum(1)
     head['parts'].append({'name': name, 'n': len(P), 'lo': lo.round(5).tolist(), 'hi': hi.round(5).tolist(), 'p': put(q), 'nr': put(np.round(N * 127).astype('i1')), 'uv': put(uv.astype('<f4')), 'si': put(idx.astype('u1')), 'sw': put(wq), 'ix': put(t.astype('<u2')), 'ni': int(t.size)})
-h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); open(OUT + 'golfer.bin', 'wb').write(struct.pack('<I', len(h)) + h + blob); print('golfer.bin', len(h) + len(blob))
+h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); json.dump({'data': base64.b64encode(struct.pack('<I', len(h)) + h + bytes(blob)).decode()}, open(OUT + 'golfer.json', 'w')); print('golfer.json', len(h) + len(blob))
 
 # --- textures
 T = A + 'textures/'; rng = np.random.default_rng(4)

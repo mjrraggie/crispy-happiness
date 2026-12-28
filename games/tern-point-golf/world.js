@@ -106,6 +106,7 @@
     const cast = (t, L, tr) => { const c_ = Math.cos(-t.rot), s_ = Math.sin(-t.rot); for (const [cx, cy, cz, rx, ry] of L) for (let i = 0; i < 11; i++) { const a = r() * 6.28, q = Math.sqrt(r()) * rx * .95, lx = cx + Math.cos(a) * q, lz = cz + Math.sin(a) * q, ly = cy + (r() - .5) * ry * 1.4, wx = t.x + (lx * c_ - lz * s_) * t.s, wz = t.z + (lx * s_ + lz * c_) * t.s, h = Math.max(0, ly * t.s) * sl; dab(wx + cs * h, wz + sn * h, (.45 + r() * .75) * rx * .42 * t.s, .62, '0,255,255', 1.25); }
       if (tr) { const [u, v] = px(t.x, t.z); g.save(); g.translate(u, v); g.rotate(dir); g.fillStyle = 'rgba(0,255,255,.75)'; g.fillRect(0, -.24 * k * t.s, tr * t.s * sl * k, .48 * k * t.s); g.restore(); } dab(t.x, t.z, (tr ? 2.4 : 1.4) * t.s, .55, '255,0,255'); };
     for (const t of c.trees) cast(t, lay[t.kind], t.kind ? 5 : 5.6); for (const b of c.bushes) cast(b, [[0, .4, 0, 1, .7]], 0); for (const p of folk) { dab(p[0] + cs * .8 * sl, p[2] + sn * .8 * sl, .34, .6, '0,255,255', 1 + 2.2 * sl); dab(p[0], p[2], .4, .5, '255,0,255'); }
+    if (c.stand) { const S = c.stand, q = (m, h) => { g.beginPath(); for (const [a, b] of [[-S.L / 2 - m, -m], [S.L / 2 + m, -m], [S.L / 2 + m, S.W + m], [-S.L / 2 - m, S.W + m]]) { const p = S.at(a, b); g.lineTo(...px(p[0] + cs * h * sl, p[1] + sn * h * sl)); } g.closePath(); g.fill(); }; g.fillStyle = 'rgba(0,255,255,.16)'; for (let i = 0; i < 12; i++) q(.3, .4 + i * .45); g.fillStyle = 'rgba(0,255,255,.3)'; for (const m of [.5, .2, -.1]) q(m, 5.1); g.fillStyle = 'rgba(255,0,255,.18)'; for (let i = 0; i < 6; i++) q(1.8 - i * .4, 0); }
     const t = new T.CanvasTexture(cv); t.flipY = true; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t;
   }
 
@@ -172,6 +173,7 @@
       vec4 n1=texture2D(noise,p*.012),n2=texture2D(noise,p*.083),n3=texture2D(noise,p*.55);vec3 V=cameraPosition-w;float D=length(V);V/=D;float near=exp(-D*.045),aa=fwidth(s.r)+.03,lg;vec2 vd=normalize(vec2(-V.x,V.z)+1e-4);
       vec4 n4=(n3-.5)*.5;vec4 s2=s+vec4(n4.r+n4.b,n4.g*.12,n4.b*.35,0.);
       vec3 c=turf(p,s2,te,n1,n2,aa,vd,lg);
+      {float mo=texture2D(noise,p*.23).g*.6+texture2D(noise,p*.61+.4).r*.4-.5;c*=1.+mo*mix(.34,.10,smoothstep(-1.6,-.6,s.g))*exp(-D*.022);c=mix(c,c*vec3(1.14,1.03,.70),clamp(mo*1.6,0.,1.)*exp(-D*.02)*.8);}
       vec4 g1=texture2D(grassT,p*2.3),g2=texture2D(grassT,vec2(p.x*.8-p.y*.6,p.x*.6+p.y*.8)*.43),g3=texture2D(grassT,vec2(p.y,p.x)*.085);
       float am=mix(.075,.60,pow(lg,.8));float l1=mix(.5,g1.r,near),lum=l1*.55+g2.r*.30+g3.r*.15;c*=1.+(lum-.52)*am*2.6;c=mix(c,c*vec3(1.16,1.02,.72),(g2.a-.5)*.5*am+.0);
       vec3 nn=normalize(n+vec3(g1.g-.5,0.,.5-g1.b)*near*am*1.0+vec3(g2.g-.5,0.,.5-g2.b)*am*.7+vec3(n3.g-.5,0.,n3.r-.5)*mix(.02,.26,smoothstep(.2,.8,lg)));
@@ -265,14 +267,25 @@
       g.position.set(x, y - .3, z); return g;
     }
     // the gallery: standing figures baked from the golfer model (golfer/people.png), roped off around the greens
-    let crowdT = null; const crowdM = new T.ShaderMaterial({ alphaToCoverage: true, uniforms: Object.assign({ map: { value: null } }, U), vertexShader: `attribute vec4 ip;attribute vec2 iv;varying vec2 u;varying vec3 w;varying float k;uniform vec4 hide;uniform float time,crowdR;void main(){vec2 d=normalize(cameraPosition.xz-ip.xz);vec3 q=vec3(d.y,0.,-d.x)*position.x*ip.w*(iv.y>.5?-1.:1.)+vec3(0.,position.y*ip.w,0.);q.x+=sin(time*.7+iv.y*40.)*.012*position.y;w=ip.xyz+q;if(distance(cameraPosition.xz,ip.xz)<crowdR||distance(hide.xy,ip.xz)<6.5)w.y-=99.;u=vec2((floor(iv.x)+uv.x)/8.,uv.y);k=.86+.28*fract(iv.y*7.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`, fragmentShader: `varying vec2 u;varying vec3 w;varying float k;uniform sampler2D map;uniform vec3 sunC,ambS;${FOG}void main(){vec4 t=texture2D(map,u);float a=(t.a-.45)/max(fwidth(t.a),.0001)+.5;if(a<.05)discard;vec3 c=pow(t.rgb,vec3(2.2))*k*(ambS*.8+sunC*.62);gl_FragColor=vec4(haze(c,w),clamp(a,0.,1.));${OUT}}` });
+    let crowdT = null; const crowdM = new T.ShaderMaterial({ alphaToCoverage: true, uniforms: Object.assign({ map: { value: null } }, U), vertexShader: `attribute vec4 ip;attribute vec2 iv;varying vec2 u;varying vec3 w;varying float k;uniform vec4 hide;uniform float time,crowdR;void main(){vec2 d=normalize(cameraPosition.xz-ip.xz);vec3 q=vec3(d.y,0.,-d.x)*position.x*ip.w*(iv.y>.5?-1.:1.)+vec3(0.,position.y*ip.w,0.);q.x+=sin(time*.7+iv.y*40.)*.012*position.y;w=ip.xyz+q;if(distance(cameraPosition.xz,ip.xz)<crowdR||distance(hide.xy,ip.xz)<6.5)w.y-=99.;u=vec2((floor(mod(iv.x,12.))+uv.x)/12.,uv.y);k=(.86+.28*fract(iv.y*7.))*(iv.x>11.5?.62:1.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`, fragmentShader: `varying vec2 u;varying vec3 w;varying float k;uniform sampler2D map;uniform vec3 sunC,ambS;${FOG}void main(){vec4 t=texture2D(map,u);float a=(t.a-.45)/max(fwidth(t.a),.0001)+.5;if(a<.05)discard;vec3 c=pow(t.rgb,vec3(2.2))*k*(ambS*.8+sunC*.62);gl_FragColor=vec4(haze(c,w),clamp(a,0.,1.));${OUT}}` });
     const crowdReady = new T.TextureLoader().loadAsync('golfer/people.png').then(t => { t.anisotropy = 4; crowdM.uniforms.map.value = crowdT = t; }).catch(() => { });
     function gallery(c) {
-      const r = rng(c.i * 7 + 2), out = [], gx = c.green.x, gy = -c.green.z, F = c.H.fairway, l = F[F.length - 1], bx = gx - l[0], by = gy - l[1], bl = Math.hypot(bx, by) || 1, R = 0, ok = (x, y) => c.sd.land(x, y) > 5 && c.sd.bunk(x, y) < -1.6 && c.height(x, -y) > 2.2 && !c.trees.some(t => Math.hypot(t.x - x, t.z + y) < 1.1), stakes = [], ropes = []; void R; let last = null;
+      const r = rng(c.i * 7 + 2), out = [], gx = c.green.x, gy = -c.green.z, F = c.H.fairway, l = F[F.length - 1], bx = gx - l[0], by = gy - l[1], bl = Math.hypot(bx, by) || 1, R = 0, ok = (x, y) => !(c.stand && c.stand.has(x, -y, 1.2)) && c.sd.land(x, y) > 5 && c.sd.bunk(x, y) < -1.6 && c.height(x, -y) > 2.2 && !c.trees.some(t => Math.hypot(t.x - x, t.z + y) < 1.1), stakes = [], ropes = []; void R; let last = null;
       for (let i = 0; i <= 300; i++) { const a = i / 300 * 6.2832, dx = Math.cos(a), dy = Math.sin(a), f = (dx * bx + dy * by) / bl; if (f < -.25 || noise(dx * 1.6 + c.i * 5, dy * 1.6) < -.22) { last = null; continue; } let d = 4; while (d < 40 && c.sd.green(gx + dx * d, gy + dy * d) > -7.5) d += .4; const px = gx + dx * d, py = gy + dy * d; if (!ok(px, py)) { last = null; continue; }
         if (i % 6 === 0) { const h = c.height(px, -py); stakes.push([px, h, -py]); if (last) ropes.push(last, [px, h + .82, -py]); last = [px, h + .82, -py]; }
-        for (let k = 0; k < 3; k++) { if (r() < .3 + k * .16) continue; const q = d + .7 + k * .75 + r() * .3, x = px + dx * (q - d) + (r() - .5) * .3, y = py + dy * (q - d) + (r() - .5) * .3; if (ok(x, y)) out.push([x, c.height(x, -y) - .03, -y, r() * 8 | 0, r(), 1.68 + r() * .2]); } }
-      return { out, stakes, ropes };
+        for (let k = 0; k < 3; k++) { if (r() < .3 + k * .16) continue; const q = d + .7 + k * .75 + r() * .3, x = px + dx * (q - d) + (r() - .5) * .3, y = py + dy * (q - d) + (r() - .5) * .3; if (ok(x, y)) out.push([x, c.height(x, -y) - .03, -y, r() * 12 | 0, r(), 1.6 + r() * .24]); } }
+      const seats = [], S = c.stand; if (S) for (let row = 0; row < 6; row++) for (let u = -S.L / 2 + .5; u < S.L / 2 - .4; u += .56) { if (r() < .13) continue; const p = S.at(u + (r() - .5) * .16, .75 + row * 1.15); seats.push([p[0], S.hi + .55 + row * .5 - (row ? .28 : .22), p[1], 12 + (r() * 12 | 0), r(), 1.52 + r() * .2]); }
+      return { out, seats, stakes, ropes };
+    }
+    function grandstand(S) { // white-roofed stand built in its own frame: x along, y up, z away from the green
+      const y0 = S.hi, dn = S.lo - y0 - 1, box = (x, y, z, w, h, d, col) => [new T.BoxGeometry(w, h, d).translate(x, y, z), C(col)], P = [], L = S.L, tri = (pts, col) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts.flat(), 3)); g.computeVertexNormals(); return [g, C(col)]; };
+      P.push(box(0, (.62 + dn) / 2, .05, L, .62 - dn, .1, '#1d4a38'), box(0, .68, .05, L + .1, .1, .16, '#e9ebe6'), box(0, 1.35, .05, L, .045, .045, '#dfe3df'));
+      for (let i = 0; i < 6; i++) P.push(box(0, (.55 + i * .5 + dn) / 2, .72 + i * 1.15, L, .55 + i * .5 - dn, 1.15, i % 2 ? '#7f8783' : '#8a928d'));
+      P.push(box(0, 2.6, 7.75, L, 5.2, .1, '#2c4a40')); for (const x of [-L / 2, L / 2]) P.push(box(x, (2.4 + dn) / 2, 4, .1, 2.4 - dn, 7.4, '#1d4a38'));
+      for (let i = 0; i <= 4; i++) { const x = (i / 4 - .5) * L; P.push(box(x, (5.1 + dn) / 2, .25, .13, 5.1 - dn, .13, '#eef0ec'), box(x, 2.6, 7.6, .13, 5.2, .13, '#eef0ec')); }
+      for (let i = 0; i < 4; i++) { const a = (i / 4 - .5) * L, b = a + L / 4, m = (a + b) / 2, A = [a, 5.15, -.5], B = [b, 5.15, -.5], D = [b, 5.15, 8.1], E = [a, 5.15, 8.1], Q = [m, 7.1, 3.8]; for (const [p, q] of [[A, B], [B, D], [D, E], [E, A]]) P.push(tri([p, Q, q], '#f3f4f0')); }
+      for (const [x, z, w, d] of [[0, -.5, L, .05], [0, 8.1, L, .05], [-L / 2, 3.8, .05, 8.6], [L / 2, 3.8, .05, 8.6]]) P.push(box(x, 5.0, z, w, .42, d, '#eceeea')); P.push(box(0, 5.02, -.54, L * .5, .2, .03, '#1d4a38'));
+      const m = new T.Mesh(merge(P), std({ roughness: .8, side: T.DoubleSide })); m.applyMatrix4(new T.Matrix4().makeBasis(V3(-S.dz, 0, S.dx), V3(0, 1, 0), V3(-S.dx, 0, -S.dz).negate())); m.position.set(S.x, y0, S.z); m.frustumCulled = false; return m;
     }
     const flagTex = n => { const c = document.createElement('canvas'); c.width = 384; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#e8c51c'; g.fillRect(0, 0, 384, 256); g.fillStyle = 'rgba(120,90,0,.10)'; for (let i = 0; i < 256; i += 3) g.fillRect(0, i, 384, 1); g.fillStyle = '#17352b'; g.font = '900 170px "Big Shoulders Display",Arial Narrow,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 196, 138); g.fillStyle = 'rgba(80,60,0,.35)'; g.fillRect(0, 0, 9, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
 
@@ -283,7 +296,7 @@
       U.sunD.value.copy(sd); U.sunC.value.copy(C(S.sunC)).multiplyScalar(S.light * lin); for (const k of ['top', 'mid', 'hor', 'deep', 'shal']) U[k].value.set(S[k]); U.cloud.value = S.cloud; U.seed.value = (seed || 3) % 97 * .137;
       U.ambS.value.copy(C(S.top)).lerp(C(S.mid), .55).lerp(C(S.hor), .28).multiplyScalar(S.amb * .72); U.ambG.value.copy(C(S.ground)).multiplyScalar(S.amb * .5); U.fogC.value.copy(C(S.hor)).lerp(C(S.mid), .5); U.fogS.value.copy(C(S.sunC)).lerp(C(S.hor), .4); U.fogD.value = S.fog; scene.fog.color.copy(U.fogC.value); scene.fog.density = S.fog * .75;
       sun.color.set(S.sunC); sun.intensity = S.light; bakeSky(c.sky + U.seed.value);
-      const b = c.bounds; U.rect.value.set(b.X0, b.Y0, b.X1 - b.X0, b.Y1 - b.Y0); U.sdf.value = sdfTex(c); const crowd = gallery(c); U.shade.value = shadeTex(c, sd, LAY, crowd.out);
+      const b = c.bounds; U.rect.value.set(b.X0, b.Y0, b.X1 - b.X0, b.Y1 - b.Y0); U.sdf.value = sdfTex(c); const crowd = gallery(c); U.shade.value = shadeTex(c, sd, LAY, crowd.out); crowd.out.push(...crowd.seats); if (c.stand) hole.add(grandstand(c.stand));
       U.wind.value.set(c.wind[0], c.wind[1]); U.holeP.value.set(c.hole.x, c.hole.y, c.hole.z, c.holeR);
       const { nx, ny } = c, P = new Float32Array(nx * ny * 3), N = new Float32Array(nx * ny * 3), I = [];
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = j * nx + i, l = Math.hypot(c.gx[o], 1, c.gy[o]); P.set([c.ax[i], c.h[o], -c.ay[j]], o * 3); N.set([-c.gx[o] / l, 1 / l, c.gy[o] / l], o * 3); }
@@ -292,7 +305,7 @@
       const land = new T.Mesh(g, turf); land.userData.own = 1; land.frustumCulled = false; land.receiveShadow = true; hole.add(land);
       const m4 = new T.Matrix4(), q = new T.Quaternion(), up = V3(0, 1, 0), col = new T.Color();
       [0, 1].forEach(k => { const L = c.trees.filter(t => t.kind === k), n = Math.max(1, L.length), im = new T.InstancedMesh(leafG[k], lm[k], n), iw = new T.InstancedMesh(woodG[k], woodM, n); im.count = iw.count = L.length; L.forEach((t, i) => { m4.compose(V3(t.x, t.y - .15, t.z), q.setFromAxisAngle(up, t.rot), V3(t.s, t.s, t.s)); im.setMatrixAt(i, m4); iw.setMatrixAt(i, m4); const v = .82 + (i * 37 % 10) / 28, h = (i * 53 % 10) / 10; im.setColorAt(i, col.setRGB(v * (.92 + h * .22), v, v * (.85 + h * .1))); t.im = im; t.iw = iw; t.ii = i; t.m = m4.clone(); }); im.frustumCulled = iw.frustumCulled = false; hole.add(iw, im); });
-      const bi = new T.InstancedMesh(bushG, bushM, c.bushes.length); c.bushes.forEach((t, i) => { m4.compose(V3(t.x, t.y - .1, t.z), q.setFromAxisAngle(up, t.rot), V3(t.s, t.s, t.s)); bi.setMatrixAt(i, m4); }); bi.frustumCulled = false; hole.add(bi);
+      const bi = new T.InstancedMesh(bushG, bushM, c.bushes.length); c.bushes.forEach((t, i) => { m4.compose(V3(t.x, t.y - .1, t.z), q.setFromAxisAngle(up, t.rot), V3(t.s, t.s, t.s)); bi.setMatrixAt(i, m4); t.im = t.iw = bi; t.ii = i; t.m = m4.clone(); }); bi.frustumCulled = false; hole.add(bi);
       const tg = tuftG.clone(), nT = c.tufts.length / 5, ip = new Float32Array(nT * 4), ir = new Float32Array(nT); for (let i = 0; i < nT; i++) { ip.set([c.tufts[i * 5], c.tufts[i * 5 + 1], c.tufts[i * 5 + 2], c.tufts[i * 5 + 3]], i * 4); ir[i] = c.tufts[i * 5 + 4]; }
       tg.setAttribute('ip', new T.InstancedBufferAttribute(ip, 4)); tg.setAttribute('ir', new T.InstancedBufferAttribute(ir, 1)); tg.instanceCount = nT; const tm = new T.Mesh(tg, tuftM); tm.frustumCulled = false; tm.userData.own = 1; hole.add(tm);
 
@@ -312,9 +325,13 @@
     }
 
     const zero = new T.Matrix4().makeScale(0, 0, 0), setT = (t, m) => { for (const i of [t.im, t.iw]) { i.setMatrixAt(t.ii, m); i.instanceMatrix.needsUpdate = true; } }; let man = null;
+    function openView(c, p) { // hide a tree that stands between the camera and the ball at p
+      const a = cam.position; for (const t of c.trees) { if (gone.includes(t)) continue; const ex = p.x - a.x, ez = p.z - a.z, l2 = ex * ex + ez * ez + .001; let hit = Math.hypot(t.x - a.x, t.z - a.z) < 1.1; for (let i = 0; i < 8 && !hit; i++) { const u = i / 8, x = a.x + ex * u, z = a.z + ez * u, y = a.y + (p.y - a.y) * u - t.y, d = Math.hypot(t.x - x, t.z - z); hit = d < t.r * .9 && Math.abs(y - t.cy) < t.ch; } if (!hit) { const u = ((t.x - a.x) * ex + (t.z - a.z) * ez) / l2; hit = u > 0 && u < .97 && Math.abs((t.x - a.x) * ez - (t.z - a.z) * ex) / Math.sqrt(l2) < t.trunk + .25 && a.y + (p.y - a.y) * u < t.y + t.cy; } if (hit) { gone.push(t); setT(t, zero); } }
+    }
     function clearView(c, x, z, dx, dz) { // hide trees standing between the camera and the ball
       for (const t of gone) setT(t, t.m); gone = [];
       for (const t of c.trees) { const ex = t.x - x, ez = t.z - z, k = ex * dx + ez * dz, s = Math.abs(ex * dz - ez * dx); if (k < 1.2 && k > -10 && s < t.r + 2.4) { gone.push(t); setT(t, zero); } }
+      for (const t of c.bushes) { const ex = t.x - x, ez = t.z - z, k = ex * dx + ez * dz, s = Math.abs(ex * dz - ez * dx); if (k < 2.2 && k > -8 && s < 3.2) { gone.push(t); setT(t, zero); } }
       U.hide.value.set(x, z, .11, 0); man = [x, c.height(x, z), z, dx, dz]; plant(c, x, z);
     }
     const vA = V3(0, 0, 0);
@@ -327,7 +344,7 @@
       birds.forEach(o => { const u = o.userData; if (!u.c) return; const a = t * u.s + u.p; o.position.set(u.c[0] + Math.cos(a) * u.r, u.h + Math.sin(a * 2) * 3, u.c[1] + Math.sin(a) * u.r * .7); o.rotation.y = -a; const f = Math.sin(t * 7 + u.p) * (Math.sin(t * .5 + u.p) > 0 ? .4 : .08) + .06, p = o.geometry.attributes.position; p.array[7] = p.array[16] = f; p.needsUpdate = true; });
       boats.forEach(o => { o.rotation.z = Math.sin(t * .8 + o.userData.p) * .02; o.rotation.x = .1 + Math.sin(t * .6 + o.userData.p) * .03; o.position.y = -.2 + Math.sin(t * .7 + o.userData.p) * .15; o.position.x += Math.cos(o.rotation.y) * dt * .8; o.position.z -= Math.sin(o.rotation.y) * dt * .8; });
     }
-    return { gl, scene, cam, U, load, lite, tick, clearView, plant, project: (x, y, z, w, h) => { vA.set(x, y, z).project(cam); return [(vA.x + 1) / 2 * w, (1 - vA.y) / 2 * h, vA.z < 1]; }, get pin() { return pinG; }, merge, C, lam, SKIES };
+    return { gl, scene, cam, U, load, lite, tick, clearView, openView, plant, project: (x, y, z, w, h) => { vA.set(x, y, z).project(cam); return [(vA.x + 1) / 2 * w, (1 - vA.y) / 2 * h, vA.z < 1]; }, get pin() { return pinG; }, merge, C, lam, SKIES };
   }
   G.World = { create, merge, C, NOISE, OUT };
 })(window);
