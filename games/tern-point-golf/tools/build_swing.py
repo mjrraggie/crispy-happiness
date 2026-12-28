@@ -20,8 +20,6 @@ for s, sx in (('L', 1), ('R', -1)):
     g = {k: np.array(v) for k, v in H['grip'][s].items()}; u = unit(J['lowerarm01.' + s] - J['upperarm01.' + s]); f = unit(J['wrist.' + s] - J['lowerarm01.' + s]); hinge = unit(np.cross(u, f)); rest = np.arccos(u @ f)
     fd, pn = g['fd'], g['pn']; rad = np.cross(fd, pn); rad = rad if rad @ g['ax'] > 0 else -rad; fl = unit(np.cross(hinge, f)); p2 = pn - f * (pn @ f); A0 = np.arctan2(*(lambda t: (t @ unit(np.cross(f, fl)), t @ fl))(unit(p2))); r2 = rad - f * (rad @ f)
     # pronation: 0 = palm up, 90 = thumb up, 180 = palm down
-    sg = np.sign(np.cross(f, fl) @ np.cross(pn, rad).__class__(np.cross(f, fl))) if False else 1.0
-    thumb = unit(np.cross(f, fl)); d = {}
     # turning the forearm by +p about f moves the palm from fl toward thumbdir; the thumb is a quarter turn ahead of or behind the palm
     q = np.sign(np.cross(pn, rad) @ f)  # +1: thumb leads the palm in the + sense
     T, K = J['upperleg01.' + s], J['lowerleg01.' + s]; F = J['foot.' + s]; kx = unit(np.cross(unit(K - T), [0, 0, 1.])); kx = kx if np.cross(kx, unit(F - K))[2] < 0 else -kx
@@ -54,11 +52,11 @@ def targets(c):
     C = CL[c]; dv = C['dr']; full = c != 'putter'; n = NB + ND_ + NT + NR + 1 if full else 25; f = np.arange(n, dtype=float); T = {'n': n, 'full': full}; A = 0; B = NB; I = NB + ND_; F = I + NT; R = F + NR
     b_ = lambda s: s * NB; d_ = lambda s: B + (1 - s) * ND_; t_ = lambda t: I + t * NT; K = lambda *k: track(k, f)
     if not full:
-        s = np.linspace(1, -1, n); T['s'] = s; z = 0 * f; T.update(pt=46 + z, py=-s * 2, ps=1 + z, pp=25 + z, ct=C['tilt'] + z, cs=2 + s * 1.5, cy=-s * 7.5, dirs=None, sdir=None)
+        s = np.linspace(1, -1, n); T['s'] = s; z = 0 * f; T.update(pt=46 + z, py=-s * 2, ps=1 + z, pp=25 + z, ct=C['tilt'] + z, cs=2 - s * 1.5, cy=-s * 7.5, dirs=None, sdir=None)
         T.update(kL=20 + z, kR=20 + z, elL=22 + z, elR=28 + z, wfL=-8 + z, wfR=-14 + z, wdL=-14 + z, wdR=-14 + z, comz=C['bz'] + z, lift=z, look=z, contact=np.arange(n)); a = s * .30; T['head_z'] = np.sin(a) * .78; T['head_y'] = (1 - np.cos(a)) * .55; T['w_ball'] = np.ones(n); return T
     T['pt'] = K((A, 20), (B, 17), (I, 13), (t_(.45), 5), (F, -2), (R, 0)); T['py'] = K((A, 0), (b_(.25), -8), (b_(.57), -27), (B, -45), (d_(.8), -38), (d_(.57), -16), (d_(.2), 22), (I, 40), (t_(.2), 58), (t_(.45), 76), (t_(.75), 90), (F, 96), (R, 88))
     T['ps'] = K((A, 2), (B, -8), (I, 9), (t_(.4), 6), (F, 0)); T['ct'] = K((A, C['tilt']), (B, C['tilt'] - 1), (I, C['tilt'] - 5), (t_(.3), C['tilt'] - 8), (t_(.6), 16), (F, -4), (R, 1))
-    T['cs'] = K((A, C['side']), (b_(.5), 1), (B, -3), (d_(.5), 6), (I, 20 + 7 * dv), (t_(.3), 24 + 6 * dv), (t_(.7), 10), (F, 2), (R, 0)); T['cy'] = K((A, 3), (b_(.25), -24), (b_(.57), -62), (B, -90 - 4 * dv), (d_(.8), -78), (d_(.57), -48), (d_(.2), -2), (I, 22), (t_(.2), 46), (t_(.45), 82), (t_(.75), 112), (F, 124), (R, 94))
+    T['cs'] = K((A, C['side']), (b_(.5), 3), (B, 3), (d_(.5), 9), (I, 25 + 2 * dv), (t_(.3), 28 + 3 * dv), (t_(.7), 12), (F, 3), (R, 0)); T['cy'] = K((A, 3), (b_(.25), -24), (b_(.57), -62), (B, -90 - 4 * dv), (d_(.8), -78), (d_(.57), -48), (d_(.2), 6), (I, 33), (t_(.2), 54), (t_(.45), 82), (t_(.75), 112), (F, 124), (R, 94))
     T['kL'] = K((A, 20), (B, 32), (d_(.5), 30), (I, 12), (t_(.4), 5), (F, 6), (R, 6)); T['kR'] = K((A, 20), (B, 17), (d_(.4), 30), (I, 34), (t_(.45), 44), (F, 52), (R, 40))
     T['elL'] = K((A, 8), (B, 14), (d_(.3), 7), (I, 5), (t_(.3), 8), (t_(.5), 40), (t_(.75), 88), (F, 100), (R, 75)); T['elR'] = K((A, 18), (b_(.25), 24), (b_(.57), 72), (B, 104), (d_(.57), 86), (d_(.2), 52), (I, 26), (t_(.2), 8), (t_(.45), 10), (t_(.75), 55), (F, 78), (R, 70))
     T['wfL'] = K((A, -14), (b_(.57), -8), (B, -2), (d_(.4), 8), (I, 6), (t_(.25), -14), (t_(.6), -22), (F, -22)); T['wfR'] = K((A, -18), (b_(.57), -36), (B, -52), (d_(.3), -50), (I, -30), (t_(.25), -8), (t_(.6), 0), (F, -8))
@@ -66,7 +64,7 @@ def targets(c):
     w = C['w']; T['comz'] = C['bz'] + K((A, 0), (b_(.4), .20 * w), (B, .14 * w), (d_(.6), -.02 * w), (I, -.24 * w), (t_(.45), -.38 * w), (F, -.46 * w), (R, -.44 * w)); T['lift'] = K((A, 0), (d_(.35), 0), (I, .13), (t_(.2), .32), (t_(.45), .64), (F, 1), (R, 1)); T['look'] = K((A, 0), (t_(.28), 0), (t_(.65), .8), (F, 1))
     h0 = np.array([-.0, 0, 0]); T['sdir'] = [(b_(.22), (.04, .02, 1)), (b_(.57), (-.34, .92, .20)), (b_(.8), (-.30, .86, -.42)), (B, (-.02, .22 - .16 * dv, -.97)), (d_(.8), (-.32, .84, -.40)), (d_(.57), (-.42, .88, .22)), (d_(.38), (-.36, .60, .72)), (d_(.2), (-.12, .02, .99)), (t_(.2), (-.06, .0, -1)), (t_(.45), (-.44, .86, -.24)), (t_(.7), (-.62, .55, .56)), (F, (.70, -.38, .60)), (R, (.18, .62, -.76))]
     T['hands'] = [(b_(.57), (-.50, 1.26, .60)), (B, (-.80, 1.66, .36)), (d_(.57), (-.52, 1.22, .50)), (d_(.2), (-.50, .86, .20)), (t_(.2), (-.44, .92, -.46)), (t_(.45), (-.52, 1.34, -.66)), (F, (-.97, 1.58, -.28)), (R, (-.62, 1.06, -.62))]
-    T['w_ball'] = np.zeros(n); T['w_ball'][0] = 1; T['w_ball'][I] = 1; T['idx'] = (A, B, I, F, R); return T
+    T['hx'] = K((A, 0), (B, .025 + .02 * dv), (d_(.5), .015 + .03 * dv), (I, .01 + .05 * dv), (t_(.25), -.01 + .05 * dv)); T['hw'] = K((A, 1), (t_(.25), 1), (t_(.5), 0)); T['w_ball'] = np.zeros(n); T['w_ball'][0] = 1; T['w_ball'][I] = 1; T['idx'] = (A, B, I, F, R); return T
 def solve(c, it=2500, warm=None):
     C = CL[c]; T = targets(c); n = T['n']; full = T['full']; tx = -(C['toe'] + .075); fz = [C['bz'] - C['w'] / 2, C['bz'] + C['w'] / 2]; ank = tx - .135
     wd = {}
@@ -75,7 +73,7 @@ def solve(c, it=2500, warm=None):
             f = np.arange(n); v = track([(a, np.array(q) / (np.linalg.norm(q) if k == 'sdir' else 1)) for a, q in T[k]], f); w_ = np.full(n, .25); 
             for a, q in T[k]: w_[int(round(a))] = 5 if int(round(a)) in T['idx'] else 1
             first, last = T[k][0][0], T[k][-1][0]; w_[f < first] = 0; I = T['idx'][2]; lo, hi = max(a for a, _ in T[k] if a < I), min(a for a, _ in T[k] if a > I); w_[(f > lo) & (f < hi)] = 0; T[k] = v / (np.linalg.norm(v, axis=1, keepdims=True) if k == 'sdir' else 1); wd[k] = w_
-    qP = euler(jnp.array(T['pt'] * 0 + (22 if not full else T['pt'])), jnp.array(T['ps']), jnp.array(-T['py'] if 0 else T['py'])); qC = euler(jnp.array(T['ct']), jnp.array(-T['cs']), jnp.array(T['cy']))
+    qP = euler(jnp.array(T['pt'] * 0 + (22 if not full else T['pt'])), jnp.array(T['ps']), jnp.array(T['py'])); qC = euler(jnp.array(T['ct']), jnp.array(T['cs']), jnp.array(T['cy']))
     foot0 = []
     for i, s in enumerate('LR'):
         yaw = (-(-24 if full else -10) if i == 0 else -(8 if full else 6)) * D; lf = T['lift'] if i and full else 0 * np.arange(n); y_ = yaw + (lf * 58 * D if i else 0); a = -lf * 60 * D
@@ -92,7 +90,7 @@ def solve(c, it=2500, warm=None):
             goal = jnp.array([0, .012, 0.]); L['ball'] = (wb * sq((head - goal) / .004)).sum(); L['lean'] = ((butt[0, 2] + C['lean']) / .02) ** 2 + ((butt[I, 2] + .10 - .05 * C['dr'] + .02) / .025) ** 2
             L['dir'] = (jnp.array(wd['sdir']) * sq((ca - T['sdir']) / .07)).sum(); L['hands'] = (jnp.array(wd['hands']) * sq((c0 - T['hands']) / .07)).sum()
         else:
-            goal = jnp.stack([jnp.zeros(n), .012 + jnp.array(T['head_y']) * .25, jnp.array(T['head_z'])], 1); L['ball'] = sq((head - goal) / .006).sum(); L['lean'] = sq((ca[:, 0] - .0) * 0).sum() + ((butt[I, 2] + C['lean']) / .01) ** 2
+            goal = jnp.stack([jnp.zeros(n), .012 + jnp.array(T['head_y']) * .25, jnp.array(T['head_z'])], 1); L['ball'] = sq((head - goal) / .006).sum(); L['lean'] = ((butt[I, 2] + C['lean']) / .01) ** 2
         L['lie'] = ((ca[0 if full else I, 1] + np.sin(C['lie'] * D)) / .015) ** 2
         # square face at address and impact: the back of the lead hand looks at the target, turned up toward the eyes
         up = jnp.cross(jnp.cross(ca, jnp.array([0, 0, -1.])), ca); eye = jnp.cross(ca, up); eye = eye * jnp.sign(eye[:, 1:2]); st = 26 * D; fwd = up / jnp.linalg.norm(up, axis=1, keepdims=True); eye = eye / jnp.linalg.norm(eye, axis=1, keepdims=True); L['face'] = ((wb if full else jnp.ones(n)) * sq((-pe - fwd * jnp.cos(st) - eye * jnp.sin(st)) / .05)).sum()
@@ -104,11 +102,11 @@ def solve(c, it=2500, warm=None):
             wf, wd_ = o['wf' + s] / D, o['wd' + s] / D; L['wrist' + s] = sq((wf - T['wf' + s]) / 9).sum() + sq((wd_ - T['wd' + s]) / 9).sum() + sq(H0(wf, -62, 40) / 1.5).sum() + sq(H0(wd_, -34, 24) / 1.5).sum(); pn = o['pron' + s] / D; L['pron' + s] = sq(H0(pn, 12, 165) / 1.5).sum() + sq((pn - 95) / 70).sum()
             sh = g('sh' + s); u = jnp.asarray(SIDE[i]['u']); L['shoulder' + s] = sq((sh @ u) / .7).sum() + sq(H0((sh @ u) / D, -60, 60) / 3).sum(); cl = g('cl' + s) / D; L['clav' + s] = sq((cl - jnp.array([-5., 4.])) / 7).sum() + sq(H0(cl[:, 0], -14, 24) / 2).sum() + sq(H0(cl[:, 1], -18, 24) / 2).sum()
             hp = g('hip' + s); L['hip' + s] = sq(hp[:, 1] / .45).sum() + sq(hp[:, 2] / .45).sum(); L['ankle' + s] = sq(g('an' + s) / .7).sum()
-            kd = o['shin' + s][1] - o['th' + s][1]; L['track' + s] = sq((kd[:, 1] + .45) * 0).sum()
         # weight over the feet
         com = .30 * o['chest'][1] + .22 * o['pelvis'][1] + .10 * o['head'][1] + .12 * c0 + .10 * (o['shinL'][1] + o['shinR'][1]) + .03 * (o['footL'][1] + o['footR'][1]); L['com'] = sq((com[:, 0] - (ank + .085)) / .025).sum() + sq((com[:, 2] - jnp.array(T['comz'])) / .025).sum()
         # eyes on the ball, then on the target
         Qh, ph = o['head']; ey = ph + jnp.einsum('tij,j->ti', Qh, jnp.array([0, .05, .10])); lk = jnp.array(T['look'])[:, None]; gz = jnp.array([0, .02, 0.]) * (1 - lk) + jnp.array([2., 1.9, -14.]) * lk - ey; gz = gz / jnp.linalg.norm(gz, axis=1, keepdims=True); hf = jnp.einsum('tij,tj->ti', Qh, jnp.concatenate([0 * lk, -.42 * (1 - lk) - .02 * lk, .907 + .09 * lk], 1)); L['gaze'] = sq((hf - gz) / .12).sum() + sq(g('nk') / .35).sum() + sq(g('hd') / .35).sum() + sq((g('nk') - g('hd')) / .4).sum()
+        if full: L['head'] = (jnp.array(T['hw']) * (sq((ph[:, 2] - ph[0, 2] - jnp.array(T['hx'])) / .012) + sq((ph[:, 1] - ph[0, 1] + .01) / .03))).sum()
         # keep arms and club out of the body
         A, B_ = o['pelvis'][1], o['neck'][1]; hc = ph + jnp.einsum('tij,j->ti', Qh, jnp.array([0, .08, .03]))
         def cap(p, a, b_, r): ab = b_ - a; t = jnp.clip(((p - a) * ab).sum(-1) / (ab * ab).sum(-1), 0, 1); d = jnp.sqrt(((p - a - ab * t[:, None]) ** 2).sum(-1) + 1e-9); return sq(jnp.maximum(0, r - d) / .008).sum()

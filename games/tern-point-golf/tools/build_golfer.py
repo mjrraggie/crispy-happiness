@@ -170,7 +170,7 @@ def loops0(F):
 # the scalp sits just under the hair and takes its colour; ears are left alone
 _hd = np.where((W[:, SEG.index('head')] > .5) & (np.arange(len(V)) < 13380))[0]; _ey = JJ['eye.L____head']; _w = np.abs(V[_hd][(V[_hd][:, 1] > _ey[1] + .55) & (V[_hd][:, 1] < _ey[1] + .75), 0]).max(); scalp = np.zeros(len(V), bool)
 for i in _hd:
-    ear = abs(V[i][0]) > _w * .97 and V[i][1] < _ey[1] + .5
+    ear = abs(V[i][0]) > _w * (.97 if V[i][1] > _ey[1] + .12 else .86) and V[i][1] < _ey[1] + .3
     d_ = hP - V[i]; q_ = np.sqrt((d_ ** 2).sum(1)); k_ = q_.argmin()
     if not ear and V[i][2] < _ey[2] - .35 and V[i][1] > _ey[1] - .35 and (q_[k_] < (.5 if V[i][1] > _ey[1] + .15 else .25) or V[i][1] > _ey[1] + .45): scalp[i] = True
 V = np.where(scalp[:, None], V - BN * .05, V)
@@ -271,7 +271,7 @@ glove = hand[FV].all(1)
 we, ww_ = JJ['lowerarm01.L____head'], JJ['wrist.L____head']; ga_ = (ww_ - we) / np.linalg.norm(ww_ - we); gt = (V - ww_) @ ga_; onL = W0[:, [i for i, n_ in enumerate(names) if n_.endswith('.L') and any(n_.startswith(q) for q in ('wrist', 'metacarpal', 'finger', 'lowerarm'))]].sum(1) > .6
 cut = -.30; gf = keep & onL[FV].all(1) & (np.where(onL, gt, -9)[FV].max(1) > cut); inner = keep & onL[FV].all(1) & (np.where(onL, gt, -9)[FV].min(1) > cut + .25)
 gP = V + BN * .014; low_g = gt < cut; gP = np.where((onL & low_g)[:, None], gP + (cut - gt)[:, None] * ga_, gP)
-n_ = scalp[FV].sum(1); sc_ = (n_ >= 4) | (n_ >= 2) & (V[FV][:, :, 1].min(1) > _ey[1] + .3); emit('skin', V, BN, W, FV[keep & ~inner & ~sc_], FU[keep & ~inner & ~sc_], UV); emit('scalp', V, BN, W, FV[keep & sc_], FU[keep & sc_], UV); emit('glove', gP, BN, W, FV[gf], FU[gf], UV)
+n_ = scalp[FV].sum(1); sc_ = (n_ >= 4) | (n_ >= 1) & (V[FV][:, :, 1].min(1) > _ey[1] + .24); emit('skin', V, BN, W, FV[keep & ~inner & ~sc_], FU[keep & ~inner & ~sc_], UV); emit('scalp', V, BN, W, FV[keep & sc_], FU[keep & sc_], UV); emit('glove', gP, BN, W, FV[gf], FU[gf], UV)
 emit('outfit', oP, normals(oP, oF), oW, oF, oU, oUV); emit('collar', RP, normals(RP, RF), RW, RF, RF, RUV)
 emit('belt', beP, normals(beP, beF), beW, beF, beF, np.zeros((len(beP), 2))); emit('buckle', bx, normals(bx, buF), buW, buF, buF, np.zeros((8, 2)))
 emit('shoes', sP, normals(sP, sF), sW, sF, sU, sUV); emit('cap', CP, normals(CP, CF), CW, CF, CF, CUV)
