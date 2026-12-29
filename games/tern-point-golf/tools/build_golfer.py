@@ -254,7 +254,18 @@ hm_ = V[body.F][:, :, 1].max(1) < HEM + .15
 BF, BN_, BU = np.concatenate([body.F[~under], pF]), np.concatenate([body.N[~under], pN]), np.concatenate([body.UV[~under], pU]); near_ = np.zeros(len(V), bool); near_[list(nb)] = 1; ed = np.concatenate([BF[:, [0, 1]], BF[:, [1, 2]], BF[:, [2, 0]]])
 near_[ed[near_[ed[:, 0]], 1]] = 1
 for _ in range(14): q = np.zeros_like(V); c = np.zeros(len(V)); np.add.at(q, ed[:, 0], V[ed[:, 1]]); np.add.at(q, ed[:, 1], V[ed[:, 0]]); np.add.at(c, ed[:, 0], 1); np.add.at(c, ed[:, 1], 1); V[near_] = .4 * V[near_] + .6 * (q[near_] / np.maximum(c[near_], 1)[:, None])
-sn = smooth(V, BF); on = near_[BF]; BN_ = np.where(on[..., None], sn, BN_); emit('body', V, W, BF, BN_, BU)
+sn = smooth(V, BF); on = near_[BF]; BN_ = np.where(on[..., None], sn, BN_); 
+# a polo, not a work shirt: the chest pockets and the buttoned strip are pressed flat into a smooth front (thin plate through the cloth around them)
+fr = (V[:, 2] > .06) & (np.bincount(BF.ravel(), minlength=len(V)) > 0) & (np.abs(V[:, 0]) < .20); ax_ = np.abs(V[:, 0]); poc = fr & (ax_ > .036) & (ax_ < .176) & (V[:, 1] > 1.322) & (V[:, 1] < 1.408); stp = fr & (ax_ < .026) & (V[:, 1] > 1.02) & (V[:, 1] < 1.452)
+def press(sel, ring):
+    c = V[ring][:, :2]; _, u = np.unique(c.round(3), axis=0, return_index=True); c = c[u]; val = np.concatenate([V[ring][u][:, 2:], W[ring][u]], 1); k = len(c)
+    ph = lambda a: (lambda r2: np.where(r2 > 1e-12, r2 * np.log(np.maximum(r2, 1e-12)), 0))(((a[:, None] - c[None]) ** 2).sum(2)); A_ = np.zeros((k + 3, k + 3)); A_[:k, :k] = ph(c) + np.eye(k) * 2e-4; A_[:k, k:] = np.c_[np.ones(k), c]; A_[k:, :k] = A_[:k, k:].T
+    co = np.linalg.solve(A_, np.concatenate([val, np.zeros((3, val.shape[1]))])); f = lambda a: np.c_[ph(a), np.ones(len(a)), a] @ co; p = V[sel][:, :2]; o = f(p); e = 1e-3; g = np.stack([-(f(p + [e, 0])[:, 0] - o[:, 0]) / e, -(f(p + [0, e])[:, 0] - o[:, 0]) / e, np.ones(len(p))], 1)
+    print('pressed', sel.sum(), 'from', k, 'moved up to', np.abs(V[sel][:, 2] - o[:, 0]).max().round(4)); V[sel, 2] = o[:, 0]; w_ = np.maximum(o[:, 1:], 0); W[sel] = w_ / w_.sum(1, keepdims=True); FN[sel] = g / np.linalg.norm(g, axis=1, keepdims=True); hit[sel] = 1
+FN, hit = np.zeros_like(V), np.zeros(len(V), bool)
+for sg in (-1, 1): sd = V[:, 0] * sg > 0; press(poc & sd, fr & sd & ~poc & ~stp & (ax_ < .195) & (V[:, 1] > 1.26) & (V[:, 1] < 1.46))
+press(stp, fr & ~stp & (ax_ < .13) & (V[:, 1] > .99) & (V[:, 1] < 1.462) & ~((ax_ < .05) & (V[:, 1] > 1.445)))
+BN_ = np.where(hit[BF][..., None], FN[BF], BN_); emit('body', V, W, BF, BN_, BU)
 Lp = V - an * .004; emit('lining', Lp, W, body.F[hm_][:, ::-1], -body.N[hm_][:, ::-1], body.UV[hm_][:, ::-1])
 emit('legs', legs.P, relax(dense(legs.W), legs.F, 2), legs.F, legs.N, legs.UV)
 # --- a watch above the glove, and sunglasses

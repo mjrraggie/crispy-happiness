@@ -210,11 +210,11 @@
   }
   let drama = false;
   /* ---------- the camera turns to the golfer after a shot worth reacting to ---------- */
-  let rc = null; const unreact = () => { rc = null; man.play(null); };
+  let rc = null; const unreact = () => { rc = null; $('toast').classList.remove('up'); man.play(null); };
   function react(name, skip) {
     const m = man.root.position, f = opt.left ? -1 : 1, lx = -.8, ca = Math.cos(aim), sa = Math.sin(aim), W = (x, z) => [m.x + x * f * ca - z * sa, m.z + x * f * sa + z * ca], S = W3.U.sunD.value, body = W(lx, 0); let bs = -1e9, B = null;
     for (const a of [.35, -.2, .9, -.75, 1.4, -1.3, 2.2, 3.1]) { const p = W(lx + Math.cos(a) * 4.7, -Math.sin(a) * 4.7), dx = (p[0] - body[0]) / 4.7, dz = (p[1] - body[1]) / 4.7, lit = dx * S.x + dz * S.z; let q = -Math.abs(a - .35) * .35 - Math.abs(lit - .35) * .9; if (course.height(p[0], p[1]) < .1 || Math.abs(course.height(p[0], p[1]) - m.y) > 1.6) q -= 3; for (const t of course.trees) for (let i = 1; i < 6; i++) if (Math.hypot(t.x - body[0] - dx * i, t.z - body[1] - dz * i) < Math.min(t.r, 2.2)) q -= 2; for (const t of course.bushes) if (Math.hypot(t.x - body[0] - dx * 3.4, t.z - body[1] - dz * 3.4) < 2.4) q -= 1.5; if (q > bs) { bs = q; B = { a, p, body }; } }
-    cut(() => { rc = { ...B, t: 0, skip }; man.show(true); man.play(name, { yaw: Math.PI / 2 + B.a, x: lx, cut: 1 }); snap = true; });
+    cut(() => { $('toast').classList.add('up'); rc = { ...B, t: 0, skip }; man.show(true); man.play(name, { yaw: Math.PI / 2 + B.a, x: lx, cut: 1 }); snap = true; });
   }
   function clearStand(x, z) { const s = course.stand; return s && s.has(x, z, .7) ? [...s.at(s.uv(x, z)[0], -2.2), true] : [x, z, false]; }
   function settle() {
@@ -226,7 +226,7 @@
     if (round.shots === 1 && course.par === 3 && s === 'green') round.close = Math.round(d * FT * 10) / 10;
     if (s === 'green' && d < (tour() ? .3 : .45) && round.shots < course.par + 6) { toast('Tap-in', '', 1.1); later(.7, tapIn); return; }
     if (putting) toast('', fmtFt(d) + ' left', 1.3); else { toast(s === 'green' ? fmtFt(d) : Math.round(tot * YD) + ' yd', s === 'green' ? 'On the green' : relief ? 'Free relief from the grandstand' : `${Phys.SURF[s].label}, ${Math.round(d * YD)} yd left`, 1.9, s === 'green' && d < 5 ? 'gold' : ''); if (s === 'green' && !['green', 'fringe'].includes(surf)) { Sfx.clap(d < 5 ? 34 : 14); W3.applaud(d < 5 ? .85 : .4, d < 1.5 ? .4 : 0); if (d < 4) Sfx.chime(3); } }
-    if (!putting && s === 'green' && d < 2.6 && tot > 45) { let once = 0; const go = () => { if (once++) return; cut(() => { unreact(); finish(); }); }; later(1.7, () => react('pump', go)); later(4.6, go); return; }
+    if (!putting && s === 'green' && d < 2.6 && tot > 45) { let once = 0; const go = () => { if (once) return; if (cutting) { later(.2, go); return; } once = 1; cut(() => { unreact(); finish(); }); }; later(1.7, () => react('pump', go)); later(4.6, go); return; }
     later(putting ? 1.05 : 1.9, finish);
   }
   function finish() { if (round.shots >= course.par + 6) { toast('Picked up', 'On to the next', 1.6, 'bad'); later(1.7, () => endHole(true)); return; } show('stats', 0); ballM.visible = true; pb = null; address(false); }
@@ -252,7 +252,7 @@
     $('ct').innerHTML = `<table><tr><th>Hole</th><th>16</th><th>17</th><th>18</th><th>Total</th></tr><tr><td>Par</td>${pars.map(p => `<td>${p}</td>`).join('')}<td>11</td></tr><tr><td>You</td>${[0, 1, 2].map(cell).join('')}<td><b>${tot}</b></td></tr></table>` + (last ? `<div class="kv"><span><b>${round.drive ? round.drive + ' yd' : '–'}</b>Best drive</span><span><b>${round.close === 0 ? 'Holed' : round.close != null ? round.close + ' ft' : '–'}</b>Par 3 tee shot</span><span><b>${round.swings ? Math.round(round.pure / round.swings * 100) + '%' : '–'}</b>Pure strikes</span></div>` : '');
     $('next').textContent = last ? 'Play again' : 'Next hole'; show('fin', last); show('card', 1); if (last) { Sfx.chime(n <= 0 ? 6 : 3); Sfx.clap(60); } store();
   }
-  function toast(a, b, t, cls) { const e = $('toast'); e.className = cls || ''; e.children[0].textContent = a; e.children[1].textContent = b; void e.offsetWidth; e.classList.add('on'); toastT = t || 1.6; } let toastT = 0;
+  function toast(a, b, t, cls) { const e = $('toast'); e.className = (cls || '') + (rc ? ' up' : ''); e.children[0].textContent = a; e.children[1].textContent = b; void e.offsetWidth; e.classList.add('on'); toastT = t || 1.6; } let toastT = 0;
   function teach() { let m = ''; if (putting) m = (save.pt || 0) < 2 ? 'Beads roll downhill. Drag to aim, then pull back for pace' : ''; else if (taught < 3) m = ['Put your thumb on the ball and pull down', 'Flick up when the white ring meets the ball', 'Drag the view to aim. Crosswind is not in the guide'][taught]; if (putting) save.pt = (save.pt || 0) + 1; $('tip').textContent = m; show('tip', !!m); }
 
   /* ---------- camera ---------- */
