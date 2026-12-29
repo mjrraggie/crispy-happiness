@@ -355,7 +355,7 @@
     const v = []; if (best.day === today() && best.dayS != null) v.push([rel(best.dayS), 'Today']); if (best[opt.diff] != null) v.push([rel(best[opt.diff]), 'Best round']); if (best.drive) v.push([best.drive, 'Longest drive, yd']); if (best.close != null) v.push([best.close, 'Closest tee shot, ft']); $('recs').innerHTML = v.slice(0, 4).map(x => `<span><b>${x[0]}</b>${x[1]}</span>`).join('');
   }
   if (save.round && (!save.round.seed || save.round.hole > 2)) save.round = null;
-  Sfx.mute(!opt.sound); resize(); $('home').classList.add('busy'); man.loaded.then(() => { home(); $('home').classList.remove('busy'); requestAnimationFrame(t => { last = t; frame(t); }); }, () => { $('load').textContent = 'The golfer could not load. Check your connection and reload.'; });
+  Sfx.mute(!opt.sound); resize(); $('home').classList.add('busy'); Promise.all([man.loaded, W3.loaded]).then(() => { home(); $('home').classList.remove('busy'); requestAnimationFrame(t => { last = t; frame(t); }); }, () => { $('load').textContent = 'The course could not load. Check your connection and reload.'; });
   document.body.classList.toggle('left', !!opt.left);
   window.TernPoint = { hold: false, get s() { return { mode, ball, aim, club: club.id, need, putting, puttMax, round, surf, lastRes, pv, course, sw, pb }; }, step, fps: () => quality, setAim: a => { aim = a; placeMan(); refresh(); }, jump: h => { round.hole = h; loadHole(h, round.seed); enterHole(); }, put: (x, z) => { ball.x = x; ball.z = z; address(true); }, by: ballScreen, max: pullMax, span: () => span };
 }

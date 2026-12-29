@@ -36,7 +36,7 @@
       bunkers: [[[66, 212, 6], [71, 219, 5]], [[10, 232, 5], [4, 238, 4.5]], [[-17, 330, 4.5], [-13, 335, 3.6]], [[-51, 329, 4.6], [-54, 335, 3.8]], [[-44, 356, 4]]],
       elev: [[-40, 10], [40, 9.5], [130, 7], [220, 6.2], [300, 8], [335, 10.5], [400, 12]],
       pins: [[-36, 334], [-29, 346], [-41, 335.5], [-28, 340]], aim: [36, 208], look: 0,
-      drop: null, trees: 95, seed: 11, sky: 'morning'
+      drop: null, trees: 95, seed: 11, sky: 'gold'
     },
     {
       name: 'The Perch', par: 3, note: 'All carry. The wind is stronger than it looks up here.',
@@ -48,7 +48,7 @@
       bunkers: [[[-10, 149, 4.6], [-6, 145, 4]], [[20, 157, 3.8], [23, 162, 3.2]], [[-13, 174, 4]]],
       elev: [[-60, 27], [20, 25], [60, 18], [120, 10], [200, 12]],
       pins: [[0, 160], [9, 171], [-3, 165], [4, 168]], aim: null,
-      drop: [22, 134], trees: 34, seed: 23, sky: 'noon'
+      drop: [22, 134], trees: 34, seed: 23, sky: 'amber'
     },
     {
       name: 'Lamplighter', par: 5, note: 'Two bold shots and you are putting for eagle under the light.',
