@@ -202,13 +202,14 @@ swell(legs, lb); keepP, body.P = body.P, V; swell(body, ub); V = body.P; body.P 
 # --- cap: a tall, boxy crown with a low, level band and a curved bill
 hP = face.P.copy(); brow, topY = 1.7013 * SCL, hP[face.F[face.M == 1]].reshape(-1, 3)[:, 1].max(); hz = hP[(hP[:, 1] > brow)]; zf, zb = hz[:, 2].max(), hz[:, 2].min(); zc = (zf + zb) / 2; Lz = (zf - zb) / 2
 band = lambda z: brow + .007 + .021 * (z - zc) / Lz  # height of the band above the brows, a little lower at the back
-nA, nR = 96, 26; az = np.linspace(-np.pi, np.pi, nA, endpoint=False); ha = np.arctan2(hP[:, 0], hP[:, 2] - zc); hr = np.hypot(hP[:, 0], hP[:, 2] - zc); near = (hP[:, 1] > band(hP[:, 2]) - .004) & (hP[:, 1] < band(hP[:, 2]) + .045)
+nA, nR = 96, 34; az = np.linspace(-np.pi, np.pi, nA, endpoint=False); ha = np.arctan2(hP[:, 0], hP[:, 2] - zc); hr = np.hypot(hP[:, 0], hP[:, 2] - zc); near = (hP[:, 1] > band(hP[:, 2]) - .004) & (hP[:, 1] < band(hP[:, 2]) + .045)
 raw = np.array([np.percentile(hr[near & (np.abs(np.angle(np.exp(1j * (ha - a)))) < .22)], 97) for a in az]); B_ = np.stack([np.ones(nA), np.cos(az), np.cos(2 * az), np.cos(3 * az)], 1); co = np.linalg.lstsq(B_, raw, rcond=None)[0]; rb = B_ @ co; rb += max(0, np.percentile(raw - rb, 80)) + .002 - .003 * (.5 - .5 * np.cos(az))
-Hd = topY + .017 - band(zc); fr = .5 + .5 * np.cos(az); print('cap band', rb.min().round(3), rb.max().round(3), 'crown', Hd.round(3))
+Hd = topY + .011 - band(zc); fr = .5 + .5 * np.cos(az); print('cap band', rb.min().round(3), rb.max().round(3), 'crown', Hd.round(3))
 def crown(t, a, r):  # t 0 at the band, 1 at the button
-    th = t * np.pi / 2; f = .5 + .5 * np.cos(a); e = .50 - .13 * f; sn = np.sin(th) ** .94; rr = r * np.cos(th) ** e * (1 + .030 * np.sin(np.pi * min(1, t * 1.6)) * (.45 + .55 * f)); x, z = np.sin(a) * rr, zc + np.cos(a) * rr; return [x, band(zc + np.cos(a) * r) * (1 - sn) + (band(zc) + Hd) * sn - .004 * (1 - f) * np.sin(2 * th), z]
+    f = .5 + .5 * np.cos(a); h = np.sin(t * np.pi / 2) ** .96; p, q = 3.3 + 1.0 * f, 2.35 + .45 * f; rr = r * (1 - (.050 - .020 * f) * h) * (1 - h ** p) ** (1 / q); x, z = np.sin(a) * rr, zc + np.cos(a) * rr; pk = .0045 * max(0, 1 - rr / .055) ** 1.5  # sides rise nearly straight, the front panel stands tallest, a small peak under the button
+    fold = .0011 * np.sin(h * 46 + 2.2 * np.sin(a * 3)) * np.exp(-((h - .16) / .13) ** 2) * (.25 + .75 * np.sin(a) ** 2); x += np.sin(a) * fold; z += np.cos(a) * fold; return [x, band(zc + np.cos(a) * r) * (1 - h) + (band(zc) + Hd) * h + pk - .004 * (1 - f) * np.sin(np.pi * h ** 1.5), z]
 ts = np.linspace(0, 1, nR) ** 1.05; cP = [crown(t, a, r) for t in ts for a, r in zip(az, rb)]; inn = [[p[0] * .955, p[1] + .012, zc + (p[2] - zc) * .955] for p in cP[:nA]]; cP = np.array(inn + cP); g = lambda j, i: j * nA + i % nA
-cF = quads([[g(j, i), g(j, i + 1), g(j + 1, i + 1), g(j + 1, i)] for j in range(nR) for i in range(nA)]); cU = np.array([[a / 6.28319 + .5, .5 + .5 * v] for v in np.concatenate([[0], np.linspace(0, 1, nR)]) for a in az])[cF]; wrap = cU[:, :, 0].max(1) - cU[:, :, 0].min(1) > .5; cU[wrap] = np.where((cU[wrap][:, :, :1] < .5), cU[wrap] + [1, 0], cU[wrap])
+cF = quads([[g(j, i), g(j, i + 1), g(j + 1, i + 1), g(j + 1, i)] for j in range(nR) for i in range(nA)]); cU = np.array([[a / 6.28319 + .5, .5 + .5 * v] for v in np.concatenate([[-.9], np.linspace(0, 1, nR)]) for a in az])[cF]; wrap = cU[:, :, 0].max(1) - cU[:, :, 0].min(1) > .5; cU[wrap] = np.where((cU[wrap][:, :, :1] < .5), cU[wrap] + [1, 0], cU[wrap])
 def capW(n): w = np.zeros((n, len(SEG))); w[:, SEG.index('head')] = 1; return w
 emit('cap', cP, capW(len(cP)), cF, smooth(cP, cF), cU)
 nu, nv = 41, 9; aa = np.linspace(-1.12, 1.12, nu); R = []; bu = []
@@ -216,8 +217,8 @@ for lay in (0, 1):
     for j in range(nv):
         t = j / (nv - 1)
         for a in aa:
-            r = np.interp(a, az, rb) - .003; q = a / 1.12; L = .074 * (1 - abs(q) ** 2.6) ** .62 if abs(q) < 1 else 0; x = np.sin(a) * (r + .012 * t * (1 - q * q)); z = zc + np.cos(a) * r + L * t
-            y = band(zc + np.cos(a) * r) + .004 - (.13 * L * t + .42 * (x * x) / .09 * (L * t / .074) + .06 * t * t * L) - .0028 * lay * (1 if j else .4); R.append([x, y, z]); bu.append([q * .5 + .5, .02 + .46 * t])
+            r = np.interp(a, az, rb) - .003; q = a / 1.12; L = .070 * (1 - abs(q) ** 2.6) ** .62 if abs(q) < 1 else 0; x = np.sin(a) * (r + .012 * t * (1 - q * q)); z = zc + np.cos(a) * r + L * t
+            y = band(zc + np.cos(a) * r) + .004 - (.17 * L * t + .17 * (x * x) / .09 * (L * t / .070) + .10 * t * t * L) - .0028 * lay * (1 if j else .4); R.append([x, y, z]); bu.append([q * .5 + .5, .02 + .46 * t])
 R = np.array(R); bu = np.array(bu); k = nu * nv; q = [[j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i] for j in range(nv - 1) for i in range(nu - 1)]; top = quads([[a, d, c, b] for a, b, c, d in q]); bot = quads([[a + k, b + k, c + k, d + k] for a, b, c, d in q]); e0 = (nv - 1) * nu; rim = quads([[e0 + i, e0 + i + k, e0 + i + 1 + k, e0 + i + 1] for i in range(nu - 1)])
 if smooth(R, top)[..., 1].mean() < 0: top = top[:, ::-1]
 if smooth(R, bot)[..., 1].mean() > 0: bot = bot[:, ::-1]
@@ -229,8 +230,8 @@ bF = quads([[j * n + (i + 1) % n, j * n + i, (j + 1) * n + i, (j + 1) * n + (i +
 # hair and scalp above the band are tucked under the crown
 over = hP[:, 1] - band(hP[:, 2]); lim = np.interp(ha, np.append(az, np.pi), np.append(rb, rb[0])) - .0045; k = np.clip((over + .012) / .012, 0, 1) * (over < .06); s_ = np.where(hr > lim, 1 - k * (1 - lim / np.maximum(hr, 1e-6)), 1); hP[:, 0] *= s_; hP[:, 2] = zc + (hP[:, 2] - zc) * s_
 # through the opening at the back the hair shows, just inside the crown
-bk_ = (np.abs(ha) > 2.15) & (over > 0); lo_ = band(zc + np.cos(ha) * np.interp(ha, np.append(az, np.pi), np.append(rb, rb[0]))); sn = np.clip((hP[:, 1] - lo_) / (band(zc) + Hd - lo_), 0, .995); th = np.arcsin(sn ** (1 / .94)); f = .5 + .5 * np.cos(ha); rc_ = np.interp(ha, np.append(az, np.pi), np.append(rb, rb[0])) * np.cos(th) ** (.50 - .13 * f) - .006; hr2 = np.hypot(hP[:, 0], hP[:, 2] - zc); s_ = np.where(bk_ & (hr2 > rc_), rc_ / np.maximum(hr2, 1e-6), 1); hP[:, 0] *= s_; hP[:, 2] = zc + (hP[:, 2] - zc) * s_
-hid = (over[face.F].min(1) > .016) & ~((np.abs(ha[face.F]).min(1) > 2.15) & (over[face.F].max(1) < .10))
+bk_ = (np.abs(ha) > 2.15) & (over > 0); lo_ = band(zc + np.cos(ha) * np.interp(ha, np.append(az, np.pi), np.append(rb, rb[0]))); sn = np.clip((hP[:, 1] - lo_) / (band(zc) + Hd - lo_), 0, .995); th = np.arcsin(sn ** (1 / .96)); f = .5 + .5 * np.cos(ha); hh = sn; p_, q_ = 3.3 + 1.0 * f, 2.35 + .45 * f; rc_ = np.interp(ha, np.append(az, np.pi), np.append(rb, rb[0])) * (1 - (.050 - .020 * f) * hh) * (1 - hh ** p_) ** (1 / q_) - .006 - .012 * np.clip((over - .035) / .02, 0, 1); hr2 = np.hypot(hP[:, 0], hP[:, 2] - zc); s_ = np.where(bk_ & (hr2 > rc_), rc_ / np.maximum(hr2, 1e-6), 1); hP[:, 0] *= s_; hP[:, 2] = zc + (hP[:, 2] - zc) * s_
+hid = (over[face.F].min(1) > .016) & ~((np.abs(ha[face.F]).min(1) > 2.15) & (over[face.F].max(1) < .078))
 for nme, m in (('head', 1),): q = (face.M == m) & ~hid; emit(nme, hP, WH, face.F[q], face.N[q], face.UV[q])
 
 # --- glove on the lead hand, over the skin
@@ -333,7 +334,7 @@ save(c, 'legs.jpg', 1024, 86); save(lt['normal'], 'legs_n.jpg', 1024, 84)
 # --- head: photograph, plus where hair and beard grow (r beard, g hair, b strand brightness)
 hc = tga(*HEAD, 'head_color'); save(hc, 'head.jpg', 1024, 88); save(tga(*HEAD, 'head_normal'), 'head_n.jpg', 1024, 88)
 from PIL import ImageDraw
-half_ = [(588, 690), (652, 700), (662, 790), (700, 872), (770, 905), (850, 880), (893, 800), (925, 762), (975, 742), (1028, 752)]; low = [(1028, 1100), (900, 1085), (780, 1045), (680, 965), (610, 870), (584, 780)]; mir = lambda p: [(2056 - x, y) for x, y in p]
+half_ = [(582, 640), (660, 650), (672, 770), (706, 856), (770, 905), (850, 880), (893, 800), (925, 762), (975, 742), (1028, 752)]; low = [(1028, 1100), (900, 1085), (780, 1045), (680, 965), (612, 875), (578, 790)]; mir = lambda p: [(2056 - x, y) for x, y in p]
 im = Image.new('L', (n, n)); d = ImageDraw.Draw(im); d.polygon(half_ + low, fill=255); d.polygon(mir(half_ + low), fill=255); d.ellipse((905, 792, 1151, 868), fill=0); d.polygon([(950, 868), (985, 868), (975, 900), (930, 890)], fill=70); d.polygon(mir([(950, 868), (985, 868), (975, 900), (930, 890)]), fill=70); reg = blur(np.asarray(im).astype(np.float32) / 255, 24)
 im = Image.new('L', (n, n)); d = ImageDraw.Draw(im); st = Image.new('L', (n, n), 128); ds = ImageDraw.Draw(st); ys, xs = np.where(reg > .12)
 for k in rng.integers(0, len(ys), 26000):
