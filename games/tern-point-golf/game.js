@@ -2,7 +2,7 @@
   const { YD, DEG, R, BAG, simulate, shapeOffset, lieFor, puttSpeed } = Phys, { clamp, mix, ss, rng } = Course, T = THREE;
   const $ = id => document.getElementById(id), show = (id, v) => $(id).hidden = !v, FT = 3.28084, calmUI = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { } };
-  const KEY = 'tern-point-1', save = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })();
+  const KEY = 'harbour-town-1', save = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; const o = JSON.parse(localStorage.getItem('tern-point-1')); return o ? { opt: o.opt, taught: o.taught, pt: o.pt } : {}; } catch (e) { return {}; } })();
   const opt = Object.assign({ diff: 'club', sound: true, left: false, who: 0 }, save.opt), best = Object.assign({}, save.best); let taught = save.taught || 0, rounds = save.plays || 0;
   const store = as => { try { localStorage.setItem(KEY, JSON.stringify({ opt, best, taught, plays: rounds, pt: save.pt, round: round ? round.done ? null : as ? Object.assign({}, round, as) : round : save.round || null })); } catch (e) { } };
 
@@ -12,7 +12,7 @@
 
   /* ---------- scene pieces owned by play ---------- */
   const [ballTex, ballNrm] = (() => { // painted cover and 336 dimples
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#f7f7f4'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#1b2d52'; g.fillRect(96, 125, 74, 4); g.fillStyle = '#b3261a'; g.font = '700 26px Figtree,Arial,sans-serif'; g.textAlign = 'center'; g.fillText('3', 134, 112); g.fillStyle = '#23272b'; g.font = '700 17px Figtree,Arial,sans-serif'; g.fillText('TERN POINT', 390, 134); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#f7f7f4'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#1b2d52'; g.fillRect(96, 125, 74, 4); g.fillStyle = '#b3261a'; g.font = '700 26px Figtree,Arial,sans-serif'; g.textAlign = 'center'; g.fillText('3', 134, 112); g.fillStyle = '#23272b'; g.font = '700 17px Figtree,Arial,sans-serif'; g.fillText('SHOWDOWN', 390, 134); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
     const W = 512, H = 256, N = 336, D = [], d = new Uint8Array(W * H * 4); for (let i = 0; i < N; i++) { const y = 1 - (i + .5) / N * 2, a = i * 2.39996, q = Math.sqrt(1 - y * y); D.push([Math.cos(a) * q, y, Math.sin(a) * q]); }
     for (let y = 0; y < H; y++) { const th = (y + .5) / H * Math.PI, sy = -Math.cos(th), sr = Math.sin(th), lo = Math.max(0, ((1 - sy - .13) / 2 * N | 0) - 1), hi = Math.min(N, ((1 - sy + .13) / 2 * N | 0) + 2); for (let x = 0; x < W; x++) { const ph = x / W * 2 * Math.PI, X = -Math.cos(ph) * sr, Z = Math.sin(ph) * sr; let b = -1, k = 0; for (let i = lo; i < hi; i++) { const e = D[i], v = e[0] * X + e[1] * sy + e[2] * Z; if (v > b) { b = v; k = i; } } const o = (y * W + x) * 4, r = Math.acos(Math.min(1, b)) / .098; let nx = 0, ny = 0; if (r < 1) { const e = D[k], dx = e[0] - X, dy = e[1] - sy, dz = e[2] - Z, tx = Math.sin(ph), tz = Math.cos(ph), u = dx * tx + dz * tz, v = dy * sr - (dx * X + dz * Z) / Math.max(sr, .01) * sy * 1, m = .55 * Math.sin(Math.min(1, r) * 3.14) / (r * .098 + .004); nx = u * m; ny = v * m; } d[o] = 128 + nx * 127; d[o + 1] = 128 + ny * 127; d[o + 2] = 235; d[o + 3] = 255; } }
     const n = new T.DataTexture(d, W, H); n.magFilter = T.LinearFilter; n.minFilter = T.LinearMipmapLinearFilter; n.generateMipmaps = true; n.needsUpdate = true; return [t, n];
@@ -61,9 +61,9 @@
   }
   function enterHole(resumed) {
     clearT(); confetti = []; if (!resumed) { ball = { x: 0, z: 0, y: 0 }; round.shots = 0; round.at = null; }
-    show('card', 0); show('hud', 1); $('hud').classList.add('off'); $('hn').textContent = round.hole + 1; $('hp').textContent = 'Par ' + course.par; man.show(true); man.set(0); man.look(0); store();
+    show('card', 0); show('hud', 1); $('hud').classList.add('off'); $('hn').textContent = course.n; $('hp').textContent = 'Par ' + course.par; man.show(true); man.set(0); man.look(0); store();
     if (resumed) { address(true); return; }
-    $('in').textContent = course.name; $('ip').textContent = `Hole ${round.hole + 1}, par ${course.par}, ${course.yards} yards`; $('it').textContent = course.note; show('intro', 1); address(true, true); setMode('fly'); hideAids();
+    $('in').textContent = course.name; $('ip').textContent = `Par ${course.par}, ${course.yards} yards`; $('it').textContent = course.note; show('intro', 1); address(true, true); setMode('fly'); hideAids();
   }
   function endFly() { if (mode !== 'fly' || cutting) return; const t = tMode; cut(() => { show('intro', 0); setMode('aim'); $('hud').classList.remove('off'); snap = true; refresh(); teach(); }); setMode('wait'); tMode = t; }
 
@@ -187,7 +187,7 @@
 
   function pinCam(sim, land, f) { // a spot that sees the landing, the roll and the flag, and that the ball never crosses
     const H = course.hole, E = sim.end, mx = (E[0] + H.x) / 2, mz = (E[2] + H.z) / 2, sep = Math.max(Math.hypot(E[0] - H.x, E[2] - H.z), .7 * Math.hypot(land.x - H.x, land.z - H.z)), P = sim.path, i0 = Math.max(0, (land.t - .9) * 60 | 0); let best = -1e9, out = null;
-    for (const D of [8 + sep * .8, 11 + sep, 15 + sep * 1.3]) for (let k = 0; k < 20; k++) { const a = k / 20 * 6.283, x = mx + Math.cos(a) * D, z = mz + Math.sin(a) * D, g = course.height(x, z); if (g < 1) continue; if (course.stand && course.stand.has(x, z, 2)) continue; const y = Math.max(g + 1.7, H.y + 2.1 + D * .06); let m = 99, block = 0; for (let i = i0; i < P.length / 3; i += 4) m = Math.min(m, Math.hypot(P[i * 3] - x, P[i * 3 + 2] - z)); if (m < 4) continue; for (let q = 1; q < 8; q++) if (course.stand && course.stand.has(mix(x, mx, q / 8), mix(z, mz, q / 8), .5) || course.height(mix(x, mx, q / 8), mix(z, mz, q / 8)) > mix(y, H.y, q / 8) + .1) block++; for (const t of course.trees) { const ex = mx - x, ez = mz - z, l = Math.hypot(ex, ez), u = ((t.x - x) * ex + (t.z - z) * ez) / l; if (u > -3 && u < l && Math.abs((t.x - x) * ez - (t.z - z) * ex) / l < t.r) block += 3; }
+    for (const D of [8 + sep * .8, 11 + sep, 15 + sep * 1.3]) for (let k = 0; k < 20; k++) { const a = k / 20 * 6.283, x = mx + Math.cos(a) * D, z = mz + Math.sin(a) * D, g = course.height(x, z); if (g < .3) continue; if (course.stand && course.stand.has(x, z, 2)) continue; const y = Math.max(g + 1.7, H.y + 2.1 + D * .06); let m = 99, block = 0; for (let i = i0; i < P.length / 3; i += 4) m = Math.min(m, Math.hypot(P[i * 3] - x, P[i * 3 + 2] - z)); if (m < 4) continue; for (let q = 1; q < 8; q++) if (course.stand && course.stand.has(mix(x, mx, q / 8), mix(z, mz, q / 8), .5) || course.height(mix(x, mx, q / 8), mix(z, mz, q / 8)) > mix(y, H.y, q / 8) + .1) block++; for (const t of course.trees) { const ex = mx - x, ez = mz - z, l = Math.hypot(ex, ez), u = ((t.x - x) * ex + (t.z - z) * ez) / l; if (u > -3 && u < l && Math.abs((t.x - x) * ez - (t.z - z) * ex) / l < t.r) block += 3; }
       const c = Math.cos(a) * f[0] + Math.sin(a) * f[1], sc = -block * 4 - Math.abs(c - .35) * 2.2 - (D - 8 - sep * .8) * .06 - Math.abs((E[0] - H.x) * Math.sin(a) - (E[2] - H.z) * Math.cos(a)) / D * 5 / Math.min(1.4, cam.aspect * 1.6) - Math.max(0, g - H.y - 1.5) * .6; if (sc > best) { best = sc; out = { x, y, z, mx, mz, D, sep }; } }
     return out;
   }
@@ -212,7 +212,7 @@
   function settle() {
     const S = pb.sim, H = course.hole; ball.x = S.end[0]; ball.z = S.end[2]; ball.y = S.end[1]; const from_ = pb.from, tot = Math.hypot(ball.x - from_[0], ball.z - from_[2]);
     if (S.result === 'holed') return holeOut();
-    if (S.result === 'water') { round.shots++; toast('Splash', 'Penalty stroke, taking a drop', 2.2, 'bad'); Sfx.sad(); ballM.visible = false; later(2.3, () => { const q = dropSpot(S, from_); ball.x = q[0]; ball.z = q[1]; ball.y = course.height(q[0], q[1]) + R; tracer.material.uniforms.o.value = 0; finish(); }); return; }
+    if (S.result === 'water') { round.shots++; toast(course.sd.marsh(S.end[0], -S.end[2]) > 0 ? 'In the marsh' : 'Splash', 'Penalty stroke, taking a drop', 2.2, 'bad'); Sfx.sad(); ballM.visible = false; later(2.3, () => { const q = dropSpot(S, from_); ball.x = q[0]; ball.z = q[1]; ball.y = course.height(q[0], q[1]) + R; tracer.material.uniforms.o.value = 0; finish(); }); return; }
     const cs = clearStand(ball.x, ball.z), relief = cs[2]; if (relief) { ball.x = cs[0]; ball.z = cs[1]; ball.y = course.height(ball.x, ball.z) + R; }
     const s = course.surface(ball.x, ball.z), d = distPin(); if (round.shots === 1 && course.par > 3 && s === 'fairway') round.drive = Math.max(round.drive, Math.round(tot * YD));
     if (round.shots === 1 && course.par === 3 && s === 'green') round.close = Math.round(d * FT * 10) / 10;
@@ -222,7 +222,7 @@
   }
   function finish() { if (round.shots >= course.par + 6) { toast('Picked up', 'On to the next', 1.6, 'bad'); later(1.7, () => endHole(true)); return; } show('stats', 0); ballM.visible = true; pb = null; address(false); }
   function dropSpot(S, fr) { // last dry ground the ball crossed
-    let x = fr[0], z = fr[2]; const p = S.path, ok = (a, b) => course.height(a, b) > 1.5 && course.sd.land(a, -b) > 9 && !/bunker|water|rock/.test(course.surface(a, b)); let hit = false; for (let i = p.length - 3; i >= 0; i -= 3) if (ok(p[i], p[i + 2])) { x = p[i]; z = p[i + 2]; hit = true; break; }
+    let x = fr[0], z = fr[2]; const p = S.path, ok = (a, b) => course.height(a, b) > .5 && course.sd.land(a, -b) > 4 && !/bunker|water|path/.test(course.surface(a, b)); let hit = false; for (let i = p.length - 3; i >= 0; i -= 3) if (ok(p[i], p[i + 2])) { x = p[i]; z = p[i + 2]; hit = true; break; }
     if (course.drop && (!hit || Math.hypot(x, z) < 60)) { x = course.drop[0]; z = -course.drop[1]; } if (!ok(x, z)) { x = fr[0]; z = fr[2]; }
     for (const t of course.trees) { const d = Math.hypot(t.x - x, t.z - z); if (d < 2) { x += (x - t.x) / (d + .01) * 2; z += (z - t.z) / (d + .01) * 2; } } return [x, z];
   }
@@ -238,9 +238,9 @@
     if (pick) round.shots = Math.min(round.shots, course.par + 6);
     round.scores.push({ s: round.shots, p: course.par, pick }); round.at = null; round.hole++; round.shots = 0; const last = round.hole > 2, tot = round.scores.reduce((a, h) => a + h.s, 0), n = round.scores.reduce((a, h) => a + h.s - h.p, 0); hideAids(); setMode('card'); pb = null; $('hud').classList.add('off'); show('stats', 0); show('tip', 0);
     let msg = ''; if (last) { round.done = true; rounds++; const k = round.diff, old = best[k]; if (old == null || n < old) { best[k] = n; msg = old == null ? '' : 'New best round'; } if (round.drive > (best.drive || 0)) best.drive = round.drive; if (round.close != null && round.close < (best.close ?? 1e9)) best.close = round.close; if (round.kind === 'daily' && round.day === today()) { if (best.day !== round.day) { best.day = round.day; best.dayS = null; } best.dayS = best.dayS == null ? n : Math.min(best.dayS, n); } }
-    $('ch').textContent = last ? rel(n) + (msg ? '' : '') : `${rel(n)} thru ${round.hole}`; $('cp').textContent = last ? `${tot} strokes, par 12${msg ? '. ' + msg + '!' : ''}` : ['Next: a par 3 over open water.', 'Next: the long one, into the sunset.'][round.hole - 1];
+    $('ch').textContent = last ? rel(n) + (msg ? '' : '') : `${rel(n)} thru ${round.hole}`; $('cp').textContent = last ? `${tot} strokes, par 11${msg ? '. ' + msg + '!' : ''}` : ['Next: 17, the par 3 along the marsh.', 'Next: 18, home to the lighthouse.'][round.hole - 1];
     const cell = i => { const h = round.scores[i]; if (!h) return '<td>–</td>'; const d = h.s - h.p; return `<td><b class="${d < 0 ? 'u' : d > 0 ? 'o' : ''}">${h.s}</b></td>`; }, pars = Course.HOLES.map(h => h.par);
-    $('ct').innerHTML = `<table><tr><th>Hole</th><th>1</th><th>2</th><th>3</th><th>Total</th></tr><tr><td>Par</td>${pars.map(p => `<td>${p}</td>`).join('')}<td>12</td></tr><tr><td>You</td>${[0, 1, 2].map(cell).join('')}<td><b>${tot}</b></td></tr></table>` + (last ? `<div class="kv"><span><b>${round.drive ? round.drive + ' yd' : '–'}</b>Best drive</span><span><b>${round.close === 0 ? 'Holed' : round.close != null ? round.close + ' ft' : '–'}</b>Par 3 tee shot</span><span><b>${round.swings ? Math.round(round.pure / round.swings * 100) + '%' : '–'}</b>Pure strikes</span></div>` : '');
+    $('ct').innerHTML = `<table><tr><th>Hole</th><th>16</th><th>17</th><th>18</th><th>Total</th></tr><tr><td>Par</td>${pars.map(p => `<td>${p}</td>`).join('')}<td>11</td></tr><tr><td>You</td>${[0, 1, 2].map(cell).join('')}<td><b>${tot}</b></td></tr></table>` + (last ? `<div class="kv"><span><b>${round.drive ? round.drive + ' yd' : '–'}</b>Best drive</span><span><b>${round.close === 0 ? 'Holed' : round.close != null ? round.close + ' ft' : '–'}</b>Par 3 tee shot</span><span><b>${round.swings ? Math.round(round.pure / round.swings * 100) + '%' : '–'}</b>Pure strikes</span></div>` : '');
     $('next').textContent = last ? 'Play again' : 'Next hole'; show('fin', last); show('card', 1); if (last) { Sfx.chime(n <= 0 ? 6 : 3); Sfx.clap(60); } store();
   }
   function toast(a, b, t, cls) { const e = $('toast'); e.className = cls || ''; e.children[0].textContent = a; e.children[1].textContent = b; void e.offsetWidth; e.classList.add('on'); toastT = t || 1.6; } let toastT = 0;
@@ -248,7 +248,7 @@
 
   /* ---------- camera ---------- */
   const cp = new T.Vector3(0, 30, 60), cl = new T.Vector3(), tp = new T.Vector3(), tl = new T.Vector3(); let fov = 56, tf = 56, snap = true;
-  const ground = (v, h) => { v.y = Math.max(v.y, course.height(v.x, v.z) + h, .8); };
+  const ground = (v, h) => { v.y = Math.max(v.y, course.height(v.x, v.z) + h, .5); };
   let nearCam = false; function avoid(v) { // come in closer when a tree stands at the camera or between it and the ball
     const hit = q => { for (let i = 0; i <= 6; i++) { const u = q * (1 - i / 7), x = mix(ball.x, v.x, u), y = mix(ball.y, v.y, u), z = mix(ball.z, v.z, u); for (const t of course.trees) { const d = Math.hypot(t.x - x, t.z - z); if (d < t.trunk + .5 && y < t.y + t.cy || d < t.r + (i ? -.4 : .8) && Math.abs(y - t.y - t.cy) < t.ch + (i ? 0 : .6)) return true; } } return false; };
     nearCam = false; for (const q of [1, .75, .5, .32]) if (!hit(q) || q === .32) { nearCam = q < 1; v.set(mix(ball.x, v.x, q), mix(ball.y, v.y, q), mix(ball.z, v.z, q)); return; }
@@ -296,8 +296,8 @@
   /* ---------- map ---------- */
   let mapB = null, mk = 1;
   function drawMapBase() {
-    const { X0, X1, Y0, Y1 } = course.bounds, hC = Math.min(vh * .27, 210), k = Math.min(hC / (Y1 - Y0), 74 / (X1 - X0)), w = Math.round((X1 - X0) * k), h = Math.round((Y1 - Y0) * k), c = $('mc'), q = 2; mk = k; c.width = w * q; c.height = h * q; c.style.width = w + 'px'; c.style.height = h + 'px'; mapB = document.createElement('canvas'); mapB.width = w * q; mapB.height = h * q; const g = mapB.getContext('2d'), im = g.createImageData(w * q, h * q), K = { green: [190, 240, 140], fringe: [120, 185, 85], fairway: [122, 187, 84], tee: [190, 240, 140], rough: [74, 124, 60], deep: [150, 148, 84], bunker: [250, 232, 185], rock: [165, 146, 124], water: [38, 128, 160] };
-    for (let j = 0; j < h * q; j++) for (let i = 0; i < w * q; i++) { const x = X0 + (i + .5) / k / q, z = -(Y1 - (j + .5) / k / q), v = K[course.surface(x, z)], o = (j * w * q + i) * 4; im.data[o] = v[0]; im.data[o + 1] = v[1]; im.data[o + 2] = v[2]; im.data[o + 3] = 255; } g.putImageData(im, 0, 0); g.fillStyle = 'rgba(24,60,40,.8)'; for (const t of course.trees) { g.beginPath(); g.arc((t.x - X0) * k * q, (Y1 + t.z) * k * q, t.r * k * q * .9, 0, 7); g.fill(); }
+    const { X0, X1, Y0, Y1 } = course.bounds, hC = Math.min(vh * .27, 210), k = Math.min(hC / (Y1 - Y0), 74 / (X1 - X0)), w = Math.round((X1 - X0) * k), h = Math.round((Y1 - Y0) * k), c = $('mc'), q = 2; mk = k; c.width = w * q; c.height = h * q; c.style.width = w + 'px'; c.style.height = h + 'px'; mapB = document.createElement('canvas'); mapB.width = w * q; mapB.height = h * q; const g = mapB.getContext('2d'), im = g.createImageData(w * q, h * q), K = { green: [190, 240, 140], fringe: [120, 185, 85], fairway: [122, 187, 84], tee: [190, 240, 140], rough: [74, 124, 60], deep: [150, 148, 84], bunker: [250, 232, 185], straw: [92, 104, 58], path: [196, 184, 160], water: [38, 110, 150], marsh: [158, 146, 82] };
+    for (let j = 0; j < h * q; j++) for (let i = 0; i < w * q; i++) { const x = X0 + (i + .5) / k / q, z = -(Y1 - (j + .5) / k / q), sf = course.surface(x, z), v = K[sf === 'water' && course.sd.marsh(x, -z) > 0 ? 'marsh' : sf], o = (j * w * q + i) * 4; im.data[o] = v[0]; im.data[o + 1] = v[1]; im.data[o + 2] = v[2]; im.data[o + 3] = 255; } g.putImageData(im, 0, 0); g.fillStyle = 'rgba(24,60,40,.8)'; for (const t of course.trees) { g.beginPath(); g.arc((t.x - X0) * k * q, (Y1 + t.z) * k * q, t.r * k * q * .9, 0, 7); g.fill(); }
   }
   function drawMap() { if (!mapB || putting) return; const g = $('mc').getContext('2d'), { X0, Y1 } = course.bounds, k = mk * 2, P = (x, z) => [(x - X0) * k, (Y1 + z) * k]; g.drawImage(mapB, 0, 0); const b = P(ball.x, ball.z), h = P(course.hole.x, course.hole.z); if (pv) { const t = P(pv.x, pv.z); g.strokeStyle = '#fff'; g.lineWidth = 3; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(...b); g.lineTo(...t); g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(t[0], t[1], 8, 0, 7); g.lineWidth = 4; g.stroke(); } g.fillStyle = '#ff4b2b'; g.beginPath(); g.moveTo(h[0], h[1]); g.lineTo(h[0], h[1] - 20); g.lineTo(h[0] + 13, h[1] - 14); g.lineTo(h[0] + 2, h[1] - 9); g.fill(); g.fillStyle = '#fff'; g.strokeStyle = '#0e3b3d'; g.lineWidth = 3; g.beginPath(); g.arc(b[0], b[1], 6, 0, 7); g.stroke(); g.fill(); }
   const toggleScout = () => { if (mode !== 'aim' || sw || putting) return; scout = !scout; Sfx.ui(); };
@@ -351,14 +351,14 @@
   const addr0 = address; address = function (...a) { addr0(...a); show('shape', 0); setDot(); };
 
   function home() {
-    setMode('home'); hideAids(); loadHole(2, 3); { const x = 34, z = -384; ball = { x, y: course.height(x, z) + R, z }; aim = Math.atan2(course.H.lamp[0] - 26 - x, course.H.lamp[1] + z); club = BAG[5]; surf = 'fairway'; man.show(true); man.setClub(club); placeMan(); man.set(-1); man.look(1); } snap = true; show('home', 1); show('load', 0); show('resume', !!save.round); $('daily').classList.toggle('go', !save.round);
+    setMode('home'); hideAids(); loadHole(2, 3); { const x = 13, z = -384; ball = { x, y: course.height(x, z) + R, z }; aim = Math.atan2(course.S.lamp[0] - 14 - x, course.S.lamp[1] + z); club = BAG[5]; surf = 'fairway'; man.show(true); man.setClub(club); placeMan(); man.set(-1); man.look(1); } snap = true; show('home', 1); show('load', 0); show('resume', !!save.round); $('daily').classList.toggle('go', !save.round);
     records();
   }
   function records() {
     const v = []; if (best.day === today() && best.dayS != null) v.push([rel(best.dayS), 'Today']); if (best[opt.diff] != null) v.push([rel(best[opt.diff]), 'Best round']); if (best.drive) v.push([best.drive, 'Longest drive, yd']); if (best.close != null) v.push([best.close, 'Closest tee shot, ft']); $('recs').innerHTML = v.slice(0, 4).map(x => `<span><b>${x[0]}</b>${x[1]}</span>`).join('');
   }
   if (save.round && (!save.round.seed || save.round.hole > 2)) save.round = null;
-  Sfx.mute(!opt.sound); resize(); $('home').classList.add('busy'); Promise.all([man.loaded, W3.loaded]).then(() => { home(); $('home').classList.remove('busy'); requestAnimationFrame(t => { last = t; frame(t); }); }, () => { $('load').textContent = 'The course could not load. Check your connection and reload.'; });
+  Sfx.mute(!opt.sound); resize(); $('home').classList.add('busy'); Promise.all([man.loaded, W3.loaded, Course.load('course/harbour.json')]).then(() => { home(); $('home').classList.remove('busy'); requestAnimationFrame(t => { last = t; frame(t); }); }, () => { $('load').textContent = 'The course could not load. Check your connection and reload.'; });
   document.body.classList.toggle('left', !!opt.left);
-  window.TernPoint = { hold: false, get s() { return { mode, ball, aim, club: club.id, need, putting, puttMax, round, surf, lastRes, pv, course, sw, pb }; }, step, fps: () => quality, info: () => W3.gl.info, setAim: a => { aim = a; placeMan(); refresh(); }, jump: h => { round.hole = h; loadHole(h, round.seed); enterHole(); }, put: (x, z) => { ball.x = x; ball.z = z; address(true); }, by: ballScreen, max: pullMax, span: () => span };
+  window.TernPoint = { hold: false, w3: W3, get s() { return { mode, ball, aim, club: club.id, need, putting, puttMax, round, surf, lastRes, pv, course, sw, pb }; }, step, fps: () => quality, info: () => W3.gl.info, setAim: a => { aim = a; placeMan(); refresh(); }, jump: h => { round.hole = h; loadHole(h, round.seed); enterHole(); }, put: (x, z) => { ball.x = x; ball.z = z; address(true); }, by: ballScreen, max: pullMax, span: () => span };
 }

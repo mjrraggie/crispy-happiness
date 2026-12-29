@@ -32,7 +32,8 @@
     rough: { roll: 3.4, rest: 0.72, mu: 0.5, give: 1.1, label: 'Rough' },
     deep: { roll: 6.2, rest: 0.45, mu: 0.6, give: 1.3, label: 'Deep rough' },
     bunker: { roll: 9, rest: 0.16, mu: 0.7, give: 1.9, label: 'Bunker' },
-    rock: { roll: 1.3, rest: 1.35, mu: 0.3, give: 0.1, label: 'Rocks' },
+    straw: { roll: 5, rest: 0.6, mu: 0.55, give: 1.0, label: 'Pine straw' },
+    path: { roll: 1.7, rest: 1.35, mu: 0.3, give: 0.1, label: 'Cart path' },
     water: { roll: 9, rest: 0, mu: 1, give: 0, label: 'Water' }
   };
 
@@ -45,7 +46,8 @@
     rough: { speed: 0.95, spin: 0.68, err: 1.25, win: 0.85 },
     deep: { speed: 0.84, spin: 0.5, err: 1.7, win: 0.7 },
     bunker: { speed: 0.87, spin: 0.85, err: 1.4, win: 0.75 },
-    rock: { speed: 0.8, spin: 0.6, err: 1.8, win: 0.7 }
+    straw: { speed: 0.92, spin: 0.7, err: 1.35, win: 0.8 },
+    path: { speed: 0.97, spin: 0.8, err: 1.4, win: 0.8 }
   };
   function lieFor(surface, club) {
     const l = Object.assign({}, LIE[surface] || LIE.fairway);

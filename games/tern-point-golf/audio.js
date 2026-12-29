@@ -24,7 +24,7 @@
       if (q === 0) noise(t, .2, 'lowpass', 380, .8, .7, 120);
       noise(t + .05, .75, 'bandpass', 900, .8, .16 * a, 2600);
     },
-    bounce(s, v) { const t = now(), a = Math.min(1, v / 14); if (s === 'rock') { tone(t, .06, 1900, .22 * a + .04, 'triangle', 900); return; } if (s === 'bunker') { noise(t, .22, 'lowpass', 1500, .6, .4 * a + .1, 300); return; } tone(t, .09, 130, .5 * a, 'sine', 60); noise(t, .07, 'lowpass', 900, .5, .35 * a, 250); },
+    bounce(s, v) { const t = now(), a = Math.min(1, v / 14); if (s === 'path') { tone(t, .06, 1900, .22 * a + .04, 'triangle', 900); return; } if (s === 'bunker') { noise(t, .22, 'lowpass', 1500, .6, .4 * a + .1, 300); return; } tone(t, .09, 130, .5 * a, 'sine', 60); noise(t, .07, 'lowpass', 900, .5, .35 * a, 250); },
     leaf() { const t = now(); for (let i = 0; i < 5; i++) noise(t + i * .04, .12, 'bandpass', 2600 + Math.random() * 2400, 1, .22); }, trunk() { const t = now(); tone(t, .08, 420, .4, 'triangle', 180); noise(t, .05, 'bandpass', 1200, 2, .4); },
     splash() { const t = now(); noise(t, .7, 'lowpass', 2600, .5, .55, 260); noise(t + .05, .5, 'highpass', 3200, .4, .16); tone(t + .1, .25, 420, .12, 'sine', 130); },
     pin() { const t = now(); tone(t, .5, 1130, .16); tone(t, .35, 2710, .1); tone(t, .2, 4300, .05); },
