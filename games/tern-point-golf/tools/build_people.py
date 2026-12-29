@@ -16,7 +16,7 @@ if sys.argv[1] == 'pose':
                 b = next(nm[c[1]] for c in con if c[2] == i and c[1] in nm)[6:]; w[kid(o, 'Indexes')[1][0], B.index(b if b in B and b in rest else 'Head')] += kid(o, 'Weights')[1][0]
         w /= np.maximum(w.sum(1, keepdims=True), 1e-9); s = name[0].lower(); C = {}
         idle, clap, hands, sit = clip(s, 'idle_neutral_01' if s == 'f' else 'idle_neutral_06', rest), clip(s, 'claphands_01', rest), clip(s, 'cheer_01' if s == 'f' else 'cheer_04', rest), clip(s, 'sit_chair_idle_neutral_01', rest); wait = clip(s, 'idle_waiting_01', rest); at = lambda c, i: ({b: c[0][b][i] for b in c[0]}, c[1][i])
-        gap = lambda c: (lambda J: np.linalg.norm(J['L Hand'] - J['R Hand'], axis=1))(joints(*c, rest)); n = len(clap[1]); d = gap(clap)[n // 4:n * 3 // 4]; op, cl = n // 4 + int(d.argmax()), n // 4 + int(d.argmin()); hi = joints(*hands, rest); top = int((hi['L Hand'][:, 1] + hi['R Hand'][:, 1]).argmax())
+        gap = lambda c: (lambda J: np.linalg.norm(J['L Hand'] - J['R Hand'], axis=1))(joints(*c, rest)); n = len(clap[1]); d = gap(clap)[n // 4:n * 3 // 4]; cl = n // 4 + int(d.argmin()); near = d[max(0, cl - n // 4 - 9):cl - n // 4 + 10]; op = max(n // 4, cl - 9) + int(np.where(near < .42, near, 0).argmax()); d = near; hi = joints(*hands, rest); top = int((hi['L Hand'][:, 1] + hi['R Hand'][:, 1]).argmax())
         akimbo = joints(*wait, rest); el = np.linalg.norm(akimbo['L Forearm'] - akimbo['R Forearm'], axis=1) - .4 * np.linalg.norm(akimbo['L Hand'] - akimbo['R Hand'], axis=1); ns = len(sit[1])
         seat = lambda up, i: ({**at(sit, ns // 3)[0], **{b: v for b, v in at(up, i)[0].items() if b in UPPER}}, at(sit, ns // 3)[1])
         poses = [at(idle, len(idle[1]) * (3 + who % 4) // 8), at(wait, int(el.argmax())), at(clap, op), at(clap, cl), at(hands, top), at(sit, ns // 3), seat(clap, op), seat(clap, cl)]; out = []
@@ -27,7 +27,7 @@ if sys.argv[1] == 'pose':
             a = np.radians(YAW[who]); T = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]]); X -= [pel[0], X[:, 1].min(), pel[2]]; n_ = np.einsum('fij,fcj->fci', R[F[:, 0]], N); out.append(np.concatenate([(X @ T.T)[F].reshape(-1, 3), (n_ @ T.T).reshape(-1, 3)], 1).astype('<f4'))
         np.concatenate([o.ravel() for o in out] + [UV.astype('<f4').ravel()]).tofile(f'{W}p{who}.bin'); tex = {}
         for t in os.listdir(base + 'Textures'):
-            k = next((k for k in ('opacity', 'head', 'body') if k in t), None)
+            k = next((k for k in ('opacity', 'head', 'body') if k in t and 'color' in t), None)
             if k: im = Image.open(f'{base}Textures/{t}').convert('RGBA'); im.thumbnail((1024, 1024)); im.save(f'{W}{who}_{k}.png'); tex[k] = 1
         kind = [next((k for k in ('opacity', 'head', 'body') if k in m), ['body', 'head', 'opacity'][min(i, 2)]) for i, m in enumerate(mats)]; info.append({'tris': len(F), 'mat': [kind[m] for m in M], 'poses': len(out)}); print(name, len(F), mats, sorted(tex), 'clap', d.min().round(2), d.max().round(2))
     for i in info: r = []; [r.append([m, 1]) if not r or r[-1][0] != m else r[-1].__setitem__(1, r[-1][1] + 1) for m in i['mat']]; i['mat'] = r

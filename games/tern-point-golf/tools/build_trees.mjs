@@ -6,11 +6,12 @@ const { Tree } = await import(pathToFileURL(path.resolve(process.argv[2], 'ez.mj
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const b64 = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
 // name, preset, seed, size to fit [radius, height], near and far [leaf cards, card width in metres, wood triangles], changes
+const loblolly = (from, n) => o => { Object.assign(o.branch.sections, { 1: 4 }); o.branch.segments[1] = 3; o.type = 'deciduous'; o.branch.start[1] = from; o.branch.children[0] = n; o.branch.angle[1] = 68; o.leaves.count = 18; }; // a tall bare trunk with an open crown at the top
 const JOBS = [
   ['oakA', 'Oak Medium', 7012, [4.5, 8.9], [1500, .92, 3200], [330, 1.75, 420], o => { o.branch.start[1] = .42; o.branch.angle[1] = 62; o.branch.children[0] = 8; o.leaves.count = 14; }],
   ['oakB', 'Oak Medium', 318, [4.5, 8.7], [1500, .92, 3200], [330, 1.75, 420], o => { o.branch.start[1] = .46; o.branch.angle[1] = 66; o.branch.children[0] = 8; o.leaves.count = 14; }],
-  ['pineA', 'Pine Medium', 1201, [2.8, 11.6], [1500, .74, 2600], [330, 1.45, 420], o => { o.branch.sections[1] = 4; o.branch.segments[1] = 3; o.leaves.count = 16; }],
-  ['pineB', 'Pine Large', 77, [2.9, 11.9], [1500, .78, 2600], [330, 1.5, 420], o => { o.branch.sections[1] = 4; o.branch.segments[1] = 3; o.leaves.count = 14; }],
+  ['pineA', 'Pine Medium', 1201, [2.8, 11.6], [1500, .80, 2600], [330, 1.55, 420], loblolly(.60, 22)],
+  ['pineB', 'Pine Large', 77, [2.9, 11.9], [1500, .84, 2600], [330, 1.6, 420], loblolly(.54, 20)],
   ['bush', 'Bush 1', 5, [1.25, 1.35], [300, .5, 260], null, o => { o.branch.sections = { 0: 3, 1: 3, 2: 3, 3: 2 }; o.leaves.count = 6; }]];
 const out = {};
 for (const [name, preset, seed, [R, H], near, far, change] of JOBS) {

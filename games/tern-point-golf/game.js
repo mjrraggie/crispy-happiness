@@ -225,7 +225,7 @@
     const s = course.surface(ball.x, ball.z), d = distPin(); if (round.shots === 1 && course.par > 3 && s === 'fairway') round.drive = Math.max(round.drive, Math.round(tot * YD));
     if (round.shots === 1 && course.par === 3 && s === 'green') round.close = Math.round(d * FT * 10) / 10;
     if (s === 'green' && d < (tour() ? .3 : .45) && round.shots < course.par + 6) { toast('Tap-in', '', 1.1); later(.7, tapIn); return; }
-    if (putting) toast('', fmtFt(d) + ' left', 1.3); else { toast(s === 'green' ? fmtFt(d) : Math.round(tot * YD) + ' yd', s === 'green' ? 'On the green' : relief ? 'Free relief from the grandstand' : `${Phys.SURF[s].label}, ${Math.round(d * YD)} yd left`, 1.9, s === 'green' && d < 5 ? 'gold' : ''); if (s === 'green' && !['green', 'fringe'].includes(surf)) { Sfx.clap(d < 5 ? 34 : 14); if (d < 4) Sfx.chime(3); } }
+    if (putting) toast('', fmtFt(d) + ' left', 1.3); else { toast(s === 'green' ? fmtFt(d) : Math.round(tot * YD) + ' yd', s === 'green' ? 'On the green' : relief ? 'Free relief from the grandstand' : `${Phys.SURF[s].label}, ${Math.round(d * YD)} yd left`, 1.9, s === 'green' && d < 5 ? 'gold' : ''); if (s === 'green' && !['green', 'fringe'].includes(surf)) { Sfx.clap(d < 5 ? 34 : 14); W3.applaud(d < 5 ? .85 : .4, d < 1.5 ? .4 : 0); if (d < 4) Sfx.chime(3); } }
     if (!putting && s === 'green' && d < 2.6 && tot > 45) { let once = 0; const go = () => { if (once++) return; cut(() => { unreact(); finish(); }); }; later(1.7, () => react('pump', go)); later(4.6, go); return; }
     later(putting ? 1.05 : 1.9, finish);
   }
@@ -239,7 +239,7 @@
   function holeOut() {
     const H = course.hole, s = round.shots, n = s - course.par; if (s === 1 && course.par === 3) round.close = 0; setMode('drop'); ball.vx = ball.x; ball.vz = ball.z; Sfx.cup(); buzz([15, 40, 15, 40, 25]); show('stats', 0);
     const name = s === 1 ? 'Ace!' : n <= -3 ? 'Albatross' : ({ '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double' })[n] || '+' + n; toast(name, pb.start > 8 && pb.sim.carry > 5 ? `Holed from ${Math.round(pb.start * YD)} yd` : '', 2.6, n < 0 ? 'gold' : '');
-    if (n < 1 || s === 1) { Sfx.chime(n < 0 ? 6 : 3); Sfx.clap(n < 0 ? 90 : 30); }
+    if (n < 1 || s === 1) { Sfx.chime(n < 0 ? 6 : 3); Sfx.clap(n < 0 ? 90 : 30); W3.applaud(n < 0 ? 1 : .6, n <= -2 || s === 1 ? .8 : n < 0 ? .35 : 0); }
     void H; let once = 0; const go = () => { if (!once++) endHole(false); }; later(1.15, () => react(n <= -2 || s === 1 ? 'big' : n < 0 ? 'pump' : n === 0 ? 'wave' : n === 1 ? 'shrug' : 'no', go)); later(n < 0 ? 5 : 4.2, go);
   }
   const rel = n => n === 0 ? 'Even' : n > 0 ? '+' + n : '−' + -n;
