@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Tern Point Golf</title>
+<title>Harbour Town Showdown</title>
 <meta name="claude:search" content="A three-hole 3D golf game for phones, played one-handed in portrait. Pull back and flick through the ball on the beat, read the wind and greens, and shape shots around seaside cliffs. Realistic seaside course with a lifelike golfer, real grass, a gallery and a lighthouse, a daily round, a scorecard and two difficulty levels. Also: mobile golf, mini golf round, swipe golf.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a1a2c">
@@ -29,9 +29,10 @@
 <div id="stats" hidden></div>
 
 <section id="home" class="scr">
-  <header><h1>Tern<br>Point</h1><p>Three holes by the sea.<br>One thumb.</p></header>
+  <header><h1>Harbour<br>Town<br>Showdown</h1><p>Three holes by the sea.<br>One thumb.</p></header>
   <div class="foot">
     <div id="recs"></div>
+    <div class="cast" role="radiogroup" aria-label="Choose your golfer"></div>
     <button id="resume" class="go" hidden>Resume round</button>
     <button id="daily" class="go">Play today’s round</button>
     <div class="row"><button id="free">Random round</button><button id="opts">Settings</button><claude-share hidden><button>Share</button></claude-share></div>
@@ -41,6 +42,7 @@
 <section id="intro" class="scr" hidden><div><h2 id="in"></h2><p id="ip"></p><p id="it"></p></div></section>
 <section id="card" class="scr dim" hidden><div class="sheet"><h2 id="ch"></h2><p id="cp"></p><div id="ct"></div><button id="next" class="go">Next hole</button><div class="row" id="fin" hidden><button id="copy">Copy score</button><button id="quit">Home</button></div></div></section>
 <section id="set" class="scr dim" hidden><div class="sheet"><h2>Settings</h2>
+  <fieldset><legend>Golfer</legend><div class="cast" role="radiogroup" aria-label="Choose your golfer"></div></fieldset>
   <fieldset><legend>Swing</legend><label><input type="radio" name="diff" id="d0" value="club"><span><b>Club</b> Wider timing, putting line, slightly larger hole</span></label><label><input type="radio" name="diff" id="d1" value="tour"><span><b>Tour</b> Tight timing, no pin marker, true-size hole</span></label></fieldset>
   <label class="tog"><span>Sound</span><input type="checkbox" id="snd"></label><label class="tog"><span>Left-handed golfer</span><input type="checkbox" id="lef"></label>
   <button id="ok" class="go">Done</button><button id="leave" hidden>Leave round</button></div></section>
