@@ -25,7 +25,13 @@ def norms(X):
     fn = np.cross(X[I[:, 1]] - X[I[:, 0]], X[I[:, 2]] - X[I[:, 0]]); _, inv = np.unique(V.round(5), axis=0, return_inverse=True); inv = inv.ravel(); w = np.zeros((inv.max() + 1, 3)); [np.add.at(w, inv[I[:, i]], fn) for i in range(3)]; w /= np.maximum(np.linalg.norm(w, axis=1, keepdims=True), 1e-12); return w[inv]
 base = norms(V); out, data = {}, b''; st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); skin = (U[:, 1] > .42) * 1.
 low = skin * st(1.710, 1.655, V[:, 1]) * st(1.585, 1.612, V[:, 1]) * st(-.005, .045, V[:, 2]); jaw = np.stack([V[:, 0] * .085 * low, -.003 * low * st(1.65, 1.61, V[:, 1]), .002 * low * st(.05, .02, np.abs(V[:, 0]))], 1); MIX['broad'] = jaw  # a fuller jaw, for some of them
+# differences between the four faces: round cheeks, a longer chin, a wider nose, ears that stand out
+x_, y_, z_ = V.T; ax = np.abs(x_); sg = np.sign(x_); B = lambda v, c, w: np.exp(-((v - c) / w) ** 2); O = np.zeros(c)
+ck = skin * B(y_, 1.672, .026) * st(.022, .046, ax) * st(.018, .060, z_) * st(.092, .074, ax); MIX['cheek'] = np.stack([sg * .0052 * ck, -.0005 * ck, .0036 * ck], 1)
+cn = skin * st(1.655, 1.622, y_) * st(1.585, 1.610, y_) * st(.045, .085, z_); MIX['chin'] = np.stack([-x_ * .05 * cn, -.0062 * cn, .0022 * cn], 1)
+ns = skin * B(y_, 1.688, .013) * st(.026, .010, ax) * st(.110, .128, z_); MIX['nose'] = np.stack([x_ * .30 * ns, .0008 * ns, .0004 * ns], 1)
+er = skin * B(y_, 1.708, .030) * st(.0755, .083, ax) * B(z_, .015, .024); MIX['ears'] = np.stack([sg * .0058 * er, O, .0012 * er], 1); HAND = ('broad', 'cheek', 'chin', 'nose', 'ears')
 for name, mix in MIX.items():
-    D = mix if name == 'broad' else (lambda D: (D[a] + D[e]) / 2 * s[0])(sum(w * sh[k] for k, w in mix.items())); D[d > .02] = 0; on = np.where(np.abs(D).max(1) > 6e-5)[0]; dn = norms(V + D) - base; on = np.where((np.abs(D).max(1) > 6e-5) | (np.abs(dn).max(1) > .02))[0]
+    D = mix if name in HAND else (lambda D: (D[a] + D[e]) / 2 * s[0])(sum(w * sh[k] for k, w in mix.items())); D[d > .02] = 0; on = np.where(np.abs(D).max(1) > 6e-5)[0]; dn = norms(V + D) - base; on = np.where((np.abs(D).max(1) > 6e-5) | (np.abs(dn).max(1) > .02))[0]
     out[name] = {'n': len(on), 'i': len(data)}; data += on.astype('<u2').tobytes(); out[name]['d'] = len(data); data += np.round(D[on] * 1e6).clip(-32767, 32767).astype('<i2').tobytes(); out[name]['m'] = len(data); data += np.round(dn[on] * 100).clip(-127, 127).astype('i1').tobytes(); data += b'\0' * (len(data) % 2); print(name, len(on), 'largest move mm', (np.linalg.norm(D, axis=1).max() * 1000).round(1))
 json.dump({'shapes': out, 'data': base64.b64encode(data).decode()}, open(G + 'face.json', 'w'), separators=(',', ':')); print(os.path.getsize(G + 'face.json'))

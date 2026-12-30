@@ -224,9 +224,39 @@ if smooth(R, top)[..., 1].mean() < 0: top = top[:, ::-1]
 if smooth(R, bot)[..., 1].mean() > 0: bot = bot[:, ::-1]
 if (smooth(R, rim)[..., 2]).mean() < 0: rim = rim[:, ::-1]
 emit('bill', R, capW(len(R)), top, smooth(R, top), bu[top]); emit('under', R, capW(len(R)), np.concatenate([bot, rim]), np.concatenate([smooth(R, bot), smooth(R, rim)]), bu[np.concatenate([bot, rim])])
+# --- the other three wear a taller cap that comes to a point, with the bill curved down at both ends
+dip = lambda a: -.0065 * np.exp(-((np.abs(a) - 1.02) / .42) ** 2)
+def crown2(t, a, r):
+    f = .5 + .5 * np.cos(a); h = np.sin(t * np.pi / 2) ** .96; p, q = 2.85 + .80 * f, 2.05 + .40 * f; rr = r * (1 - (.040 - .012 * f) * h) * (1 - h ** p) ** (1 / q); x, z = np.sin(a) * rr, zc + np.cos(a) * rr
+    pk = .0108 * max(0, 1 - rr / .082) ** 1.15; rg = .0010 * np.exp(-(np.sin(a / 1) / .10) ** 2) * (np.cos(a) > 0) * np.sin(np.pi * min(1, h * 1.02)); x += np.sin(a) * rg; z += np.cos(a) * rg
+    return [x, (band(zc + np.cos(a) * r) + dip(a)) * (1 - h) + (band(zc) + Hd) * h + pk - .003 * (1 - f) * np.sin(np.pi * h ** 1.5), z]
+cP = [crown2(t, a, r) for t in ts for a, r in zip(az, rb)]; cP = np.array([[p[0] * .955, p[1] + .012, zc + (p[2] - zc) * .955] for p in cP[:nA]] + cP); emit('cap2', cP, capW(len(cP)), cF, smooth(cP, cF), cU); R2 = []
+for lay in (0, 1):
+    for j in range(nv):
+        t = j / (nv - 1)
+        for a in aa:
+            r = np.interp(a, az, rb) - .003; q = a / 1.12; L = .072 * (1 - abs(q) ** 2.9) ** .56 if abs(q) < 1 else 0; x = np.sin(a) * (r + .008 * t * (1 - q * q)); z = zc + np.cos(a) * r + L * t
+            R2.append([x, band(zc + np.cos(a) * r) + dip(a) + .004 - (.12 * L * t + 4.6 * x * x * (L * t / .072) ** .8 + .10 * t * t * L) - .0028 * lay * (1 if j else .4), z])
+R2 = np.array(R2); emit('bill2', R2, capW(len(R2)), top, smooth(R2, top), bu[top]); emit('under2', R2, capW(len(R2)), np.concatenate([bot, rim]), np.concatenate([smooth(R2, bot), smooth(R2, rim)]), bu[np.concatenate([bot, rim])])
+# hair that has grown out: loose curls from under the band, round behind the ears
+lk, lf, lu, ln_, lg = [], [], [], [], np.random.default_rng(11)  # thin curved sheets; the game cuts them into strands
+for lay in range(3):
+    for sd in (-1, 1):
+        for i_ in range(24):
+            a = sd * (2.04 + (i_ + lg.random()) / 24 * 1.13); r0 = np.interp(a, az, rb); y0 = band(zc + np.cos(a) * r0) - .001; ln = (.047 + .014 * lg.random() - .007 * lay) * (1.10 - .22 * abs(abs(a) - 2.3)); w0 = .0105 + .004 * lg.random(); sw_ = (lg.random() - .5) * .22; cu = .005 + .016 * lg.random(); wv = lg.random(2) * 6.28; b_ = len(lk); n_s = 8
+            for k_ in range(n_s):
+                t = k_ / (n_s - 1); aj = a + sw_ * t * t + .05 * np.sin(wv[0] + t * 4.4) * t; yy_ = y0 - ln * (t - .20 * t ** 4); o_ = np.array([np.sin(aj), 0, np.cos(aj)]); tn = np.array([np.cos(aj), 0, -np.sin(aj)])
+                for u_ in (-1, 0, 1):
+                    au = aj + u_ * w0 / .09; m_ = (np.abs(hP[:, 1] - yy_) < .010) & (np.abs(np.angle(np.exp(1j * (ha - au)))) < .14); base_ = np.percentile(hr[m_], 55 if abs(au) < 1.98 else 88) if m_.sum() > 2 else r0 - .010
+                    rr = min(max(base_, r0 - .010 - .010 * t), r0 - .0065 + .022 * t) + .0010 + .0014 * lay * (.3 + t) + cu * t ** 2.4 + .0028 * np.sin(wv[1] + t * 5.5) * t; ou = np.array([np.sin(au), 0, np.cos(au)]); lk.append(np.array([0, yy_, zc]) + ou * rr); lu.append([(i_ * 7 + lay * 3) % 16 + u_ * .5 + .5, t]); nn = ou + [0, .25 - .5 * t, 0]; ln_.append(nn / np.linalg.norm(nn))
+            for k_ in range(n_s - 1):
+                for m in range(2): A0 = b_ + k_ * 3 + m; lf += [[A0, A0 + 3, A0 + 4], [A0, A0 + 4, A0 + 1]]
+lk, lf, lu, ln_ = map(np.array, (lk, lf, lu, ln_))
+if (np.einsum('ij,ij->i', smooth(lk, lf).mean(1), ln_[lf].mean(1)) > 0).mean() < .5: lf = lf[:, ::-1]
+emit('locks', lk, capW(len(lk)), lf, ln_[lf], lu[lf])
 bt = []; bF = []; n = 14
 for j in range(5): th = j / 4 * np.pi / 2; bt += [[np.cos(i / n * 6.28319) * .0085 * np.cos(th), band(zc) + Hd - .001 + .0055 * np.sin(th), zc + np.sin(i / n * 6.28319) * .0085 * np.cos(th)] for i in range(n)]
-bF = quads([[j * n + (i + 1) % n, j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n] for j in range(4) for i in range(n)]); bt = np.array(bt); emit('button', bt, capW(len(bt)), bF, smooth(bt, bF), np.zeros((len(bF), 3, 2)))
+bF = quads([[j * n + (i + 1) % n, j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n] for j in range(4) for i in range(n)]); bt = np.array(bt); emit('button', bt, capW(len(bt)), bF, smooth(bt, bF), np.zeros((len(bF), 3, 2))); b2_ = bt * [.8, 1, .8] + [0, .0060, .2 * zc]; emit('button2', b2_, capW(len(bt)), bF, smooth(b2_, bF), np.zeros((len(bF), 3, 2)))
 # hair and scalp above the band are tucked under the crown
 over = hP[:, 1] - band(hP[:, 2]); lim = np.interp(ha, np.append(az, np.pi), np.append(rb, rb[0])) - .0045; k = np.clip((over + .012) / .012, 0, 1) * (over < .06); s_ = np.where(hr > lim, 1 - k * (1 - lim / np.maximum(hr, 1e-6)), 1); hP[:, 0] *= s_; hP[:, 2] = zc + (hP[:, 2] - zc) * s_
 # through the opening at the back the hair shows, just inside the crown
@@ -280,12 +310,24 @@ nrm = np.cross(wp[wf[:, 1]] - wp[wf[:, 0]], wp[wf[:, 2]] - wp[wf[:, 0]]); ww3 = 
 fu = face.UV[face.M == 1].reshape(-1, 2) * [2048, -2048] + [0, 2048]; fp = face.P[face.F[face.M == 1]].reshape(-1, 3); near2 = lambda u, v: fp[np.argsort(np.hypot(fu[:, 0] - u, fu[:, 1] - v))[:6]].mean(0)
 eL, eR = near2(940, 575), near2(1112, 575); eye = (near2(880, 545) + near2(1176, 545)) / 2; ear = near2(548, 640); print('eye', eye.round(3), 'ear', ear.round(3))
 ey = eye[1] - .004; zf_ = near2(1028, 560)[2] + .004; hw = abs(ear[0]) - .004; sp = []; sf = []; ns = 33
-def rim(x): a = abs(x) / hw; return zf_ - .034 * a ** 2.2
-for i in range(ns):
-    x = (i / (ns - 1) * 2 - 1) * hw * .86; z = rim(x); a = abs(x) / (hw * .86); nose = np.exp(-(x / .011) ** 2); up, dn = .019 - .003 * a ** 3, -.022 + .017 * nose + .008 * a ** 3; sp += [[x, ey + up, z], [x, ey + dn, z - .004]]
-sf = quads([[2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2] for i in range(ns - 1)]); b0 = len(sp)
-for s in (-1, 1): sp += [[s * hw * .86, ey + .014, rim(hw * .855)], [s * hw * .86, ey + .003, rim(hw * .855)], [s * (hw + .003), ey + .010, zf_ - .055], [s * (hw + .003), ey + .003, zf_ - .055], [s * (hw + .003), ear[1] + .012, ear[2]], [s * (hw + .003), ear[1] + .005, ear[2]]]
-sf = np.concatenate([sf, quads([[b0 + k * 6 + i, b0 + k * 6 + i + 1, b0 + k * 6 + i + 3, b0 + k * 6 + i + 2] for k in (0, 1) for i in (0, 2)])]); sp = np.array(sp); emit('shades', sp, capW(len(sp)), sf, smooth(sp, sf), np.zeros((len(sf), 3, 2)))
+def gl(x, y): a = abs(x) / hw; return np.array([x, ey - .003 + y, zf_ + .001 - .030 * a ** 2.1 + y * .10])  # the lenses follow the face and lean in a little at the bottom
+rr_ = lambda t, a, b, n=5: (np.sign(np.cos(t)) * abs(np.cos(t)) ** (2 / n) * a, np.sign(np.sin(t)) * abs(np.sin(t)) ** (2 / n) * b); nL = 28; lP, lF, tP, tF = [], [], [], []
+def wire(P0, r, loop):  # a round wire through the points
+    P0 = np.array(P0); m, b_ = len(P0), len(tP); T0 = np.roll(P0, -1, 0) - np.roll(P0, 1, 0)
+    if not loop: T0[0], T0[-1] = P0[1] - P0[0], P0[-1] - P0[-2]
+    for q, t in zip(P0, T0):
+        t = t / np.linalg.norm(t); u = np.cross(t, [.13, .21, .97] if abs(t[2]) < .8 else [0, 1, 0]); u /= np.linalg.norm(u); v = np.cross(t, u); tP.extend([q + (u * np.cos(k * 1.0472) + v * np.sin(k * 1.0472)) * r for k in range(6)])
+    for i in range(m if loop else m - 1):
+        for k in range(6): a, b, c, d = b_ + i * 6 + k, b_ + i * 6 + (k + 1) % 6, b_ + (i + 1) % m * 6 + (k + 1) % 6, b_ + (i + 1) % m * 6 + k; tF.extend([[a, b, c], [a, c, d]])
+for s in (-1, 1):
+    cx = s * .0335; ring = []; b_ = len(lP); lP.append(gl(cx, 0))
+    for i in range(nL): u, v = rr_(i / nL * 6.28319 + .11, .0255, .0178); v += .0012 * (u * s > 0); ring.append(gl(cx + u, v)); lP.append(ring[-1])
+    lF += [[b_, b_ + 1 + i, b_ + 1 + (i + 1) % nL] for i in range(nL)]; wire(ring, .00095, True)
+    h0 = gl(s * .0590, .0105); wire([h0, [s * (hw + .0015), ey + .0070, zf_ - .030], [s * (hw + .0062), ey + .0066, zf_ - .058], [s * (hw + .0062), ear[1] + .012, ear[2] + .006], [s * (hw + .001), ear[1] + .004, ear[2] - .012]], .0011, False)
+wire([gl(-.0085, .008) + [0, 0, .001], gl(-.003, .0105) + [0, 0, .003], gl(.003, .0105) + [0, 0, .003], gl(.0085, .008) + [0, 0, .001]], .0011, False)
+lP, lF, tP, tF = map(np.array, (lP, lF, tP, tF)); s = 1
+if smooth(lP, lF)[..., 2].mean() < 0: lF = lF[:, ::-1]
+emit('lens', lP, capW(len(lP)), lF, smooth(lP, lF), np.zeros((len(lF), 3, 2))); emit('shades', tP, capW(len(tP)), tF, smooth(tP, tF), np.zeros((len(tF), 3, 2)))
 emit('glove', gP, W, body.F[gf], body.N[gf], body.UV[gf])
 
 JJ = {k: v for k, v in JB.items()}
