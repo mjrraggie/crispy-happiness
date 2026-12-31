@@ -52,3 +52,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:700
 
 .cred{margin:14px 0 0;font-size:11px;line-height:1.45;opacity:.72}.cred a{color:inherit}
 #toast.up{top:calc(4% + var(--t))}
+
+.pick{justify-content:space-between;background:var(--glass);border:1px solid var(--line);font-weight:700;padding:0 14px;position:relative}.pick select{appearance:none;-webkit-appearance:none;flex:1;align-self:stretch;min-height:46px;background:none;border:0;color:#fff;font:700 16px/1 Figtree,system-ui,sans-serif;text-align:right;text-align-last:right;padding:0 24px 0 8px;margin-left:8px;cursor:pointer;-webkit-user-select:auto;user-select:auto}.pick select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.pick option{color:#0a1a2c;background:#fff}.pick::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-7px;border:solid var(--gold);border-width:0 2.5px 2.5px 0;rotate:45deg;pointer-events:none}
+table.nine td,table.nine th{font-size:13px;padding:7px 0}table.nine td:first-child,table.nine th:first-child{width:36px}table.nine td b{font-size:20px}table.nine td b.u,table.nine td b.o{width:26px;height:26px}table.nine+table.nine{margin-top:10px}
+#cut.wait::after{content:"Walking to the tee…";position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:#fff}

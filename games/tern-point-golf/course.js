@@ -1,4 +1,4 @@
-/* Holes 16, 17 and 18 of Harbour Town Golf Links, read from course/harbour.json (built from map and survey data by tools/build_course.py).
+/* The 18 holes of Harbour Town Golf Links, read from course/h01.json to h18.json (built from map and survey data by tools/build_holes.py and tools/build_course.py).
    Plan metres: x right, y toward the landing area, the tee at the origin. World z = -y. */
 (function (G) {
   const rng = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
@@ -13,13 +13,28 @@
     return mix(mix(gr(perm[a], xf, yf), gr(perm[b], xf - 1, yf), u), mix(gr(perm[a + 1], xf, yf - 1), gr(perm[b + 1], xf - 1, yf - 1), u), v);
   }
 
-  // route: middle of the hole for the opening flight and for laying up. sun: compass bearing of the sun
+  // route: middle of the hole for the opening flight and for laying up. card: yards along the hole from the mapped tee
   const HOLES = [
+    { n: 1, name: 'Hole 1', par: 4, card: 408, note: 'Out through a chute of overhanging trees. The green runs away from you, with sand at the front left.', fairway: [[0, 60], [0, 194], [-3, 281], [-10, 373]], aim: [0, 194], drop: null, seed: 47, sky: 'morning', stand: null },
+    { n: 2, name: 'Hole 2', par: 5, card: 494, note: 'Reachable in two. Keep left off the tee, and mind the sand left and long of the green.', fairway: [[0, 60], [0, 191], [20, 331], [57, 444]], aim: [0, 191], drop: null, seed: 54, sky: 'morning', stand: null },
+    { n: 3, name: 'Hole 3', par: 4, card: 430, note: 'Tree-lined all the way to a small green with a big bunker across the front.', fairway: [[0, 60], [0, 162], [-19, 318], [-35, 391]], aim: [0, 162], drop: null, seed: 61, sky: 'morning', stand: null },
+    { n: 4, name: 'Hole 4', par: 3, card: 195, note: 'All carry over the lagoon. There is room to the right.', fairway: [[0, 60], [0, 178]], aim: null, drop: null, seed: 68, sky: 'morning', stand: null },
+    { n: 5, name: 'Hole 5', par: 5, card: 555, note: 'Three shots around the bend. Water and sand guard the left side late on.', fairway: [[0, 60], [0, 160], [-39, 280], [-131, 379], [-193, 439]], aim: [0, 160], drop: null, seed: 75, sky: 'day', stand: null },
+    { n: 6, name: 'Hole 6', par: 4, card: 418, note: 'Carry the fairway bunker on the right for the best line in.', fairway: [[0, 60], [0, 160], [26, 280], [81, 362]], aim: [0, 160], drop: null, seed: 82, sky: 'day', stand: null },
+    { n: 7, name: 'Hole 7', par: 3, card: 201, note: 'A green ringed by sand, with trees leaning in from both sides.', fairway: [[0, 60], [0, 184]], aim: null, drop: null, seed: 89, sky: 'day', stand: null },
+    { n: 8, name: 'Hole 8', par: 4, card: 473, note: 'One of the toughest here. Sweeps left, with water waiting beside the green.', fairway: [[0, 60], [0, 236], [-45, 341], [-101, 402]], aim: [0, 236], drop: null, seed: 96, sky: 'day', stand: null },
+    { n: 9, name: 'Hole 9', par: 4, card: 335, note: 'Short, but place it. The heart-shaped green has sand in front and behind.', fairway: [[0, 60], [0, 139], [18, 260], [6, 303]], aim: [0, 139], drop: null, seed: 103, sky: 'day', stand: 0.6 },
+    { n: 10, name: 'Hole 10', par: 4, card: 449, note: 'The widest fairway so far, and a lagoon down the left to go with it.', fairway: [[0, 60], [0, 166], [-6, 264], [-70, 396]], aim: [0, 166], drop: null, seed: 110, sky: 'day', stand: null },
+    { n: 11, name: 'Hole 11', par: 4, card: 437, note: 'Trees and water squeeze the tee shot. Bunkers flank the green.', fairway: [[0, 60], [0, 225], [-20, 314], [-42, 395]], aim: [0, 225], drop: null, seed: 117, sky: 'late', stand: null },
+    { n: 12, name: 'Hole 12', par: 4, card: 430, note: 'Bends right to a deep green between two bunkers.', fairway: [[0, 60], [0, 195], [19, 290], [71, 377]], aim: [0, 195], drop: null, seed: 124, sky: 'late', stand: null },
+    { n: 13, name: 'Hole 13', par: 4, card: 373, note: 'Stay right of the oaks. A timber-faced bunker wraps the front of the green.', fairway: [[0, 60], [0, 170], [-9, 262], [-40, 335]], aim: [0, 170], drop: null, seed: 131, sky: 'late', stand: null },
+    { n: 14, name: 'Hole 14', par: 3, card: 190, note: 'Water from tee to green on the right, and small pot bunkers for the timid.', fairway: [[0, 60], [0, 174]], aim: null, drop: null, seed: 138, sky: 'late', stand: null },
+    { n: 15, name: 'Hole 15', par: 5, card: 577, note: 'The longest hole. Three honest shots, with water left of the green.', fairway: [[0, 60], [0, 279], [-9, 417], [-63, 513]], aim: [0, 279], drop: null, seed: 145, sky: 'late', stand: null },
     { n: 16, name: 'Hole 16', par: 4, card: 434, note: 'Bends left around the long waste bunker. Mind the lone trees in the fairway.', fairway: [[0, 60], [0, 160], [2, 225], [-6, 272], [-34, 316], [-74, 324], [-100, 321]], aim: [0, 262], drop: null, seed: 11, sky: 'gold', stand: null },
     { n: 17, name: 'Hole 17', par: 3, card: 198, note: 'Water and sand all down the left, the marsh behind, and the wind off the sound.', fairway: [[4, 60], [15, 136], [11, 148]], aim: null, drop: [15, 135], seed: 23, sky: 'amber', stand: 0.5 },
     { n: 18, name: 'Hole 18', par: 4, card: 470, note: 'Over the marsh to the wide fairway, then straight at the lighthouse.', fairway: [[52, 128], [30, 190], [6, 250], [8, 312], [20, 364], [6, 408]], aim: [2, 262], drop: null, seed: 37, sky: 'dusk', stand: -0.45 }
   ];
-  let D = null;
+  const D = [], isle = {};
 
   function inflate(src) { // zlib stream to bytes
     let p = 2, bb = 0, bn = 0, out = new Uint8Array(1 << 20), o = 0;
@@ -38,16 +53,18 @@
     }
     return out.subarray(0, o);
   }
-  const STEP = { fair: .15, green: .1, bunk: .1, land: .3, marsh: .2, path: .1, floor: .01 };
+  const STEP = { fair: .15, green: .1, bunk: .1, land: .3, marsh: .2, path: .1, floor: .01, sky: .01 };
   function unpack(h) { // surveyed height and distance maps, one value a metre
     if (h.maps) return; const s = atob(h.r), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); const b = inflate(a), n = h.w * h.h, H = new Float32Array(n), q = new Int32Array(n), sb = new Int8Array(b.buffer, b.byteOffset, b.length); delete h.r;
     for (let i = 0; i < n; i++) q[i] = (b[i] | sb[n + i] << 8) + (i >= h.w ? q[i - h.w] : 0); for (let j = 0; j < h.h; j++) for (let i = 0, v = 0; i < h.w; i++) { v += q[j * h.w + i]; H[j * h.w + i] = v / 100; }
     h.maps = { h: H }; h.layers.slice(1).forEach((k, i) => h.maps[k] = sb.subarray(n * (2 + i), n * (3 + i)));
   }
-  const load = url => fetch(url).then(r => { if (!r.ok) throw new Error('course'); return r.json(); }).then(d => { D = d; });
+  const get = u => fetch('course/' + u + '.json').then(r => { if (!r.ok) throw new Error('course'); return r.json(); }), wait = [];
+  const load = i => wait[i] ??= Promise.all([get('h' + String(HOLES[i].n).padStart(2, '0')).then(d => { D[i] = d; }), wait.far ??= get('island').then(d => Object.assign(isle, d))]).catch(e => { delete wait[i]; delete wait.far; throw e; });
+  const ready = i => !!D[i] && !!isle.far, trim = i => D.forEach((d, k) => { if (d && k !== i && k !== i + 1 && k !== HOLES.length - 1) { delete D[k]; delete wait[k]; } }); // keep the hole in play, the next one and the 18th
 
   function build(i, pinIdx, wind, holeR) {
-    const H = HOLES[i], S = D.holes[i]; unpack(S); const { w: MW, h: MH, x0: X0, y0: Y0, maps: M } = S, X1 = X0 + MW - 1, Y1 = Y0 + MH - 1;
+    const H = HOLES[i], S = D[i]; unpack(S); const { w: MW, h: MH, x0: X0, y0: Y0, maps: M } = S, X1 = X0 + MW - 1, Y1 = Y0 + MH - 1;
     const read = k => { const a = M[k], st = STEP[k]; return (x, y) => { x = clamp(x - X0, 0, MW - 1.001); y = clamp(y - Y0, 0, MH - 1.001); const u = x | 0, v = y | 0, f = x - u, g = y - v, o = v * MW + u; return ((a[o] * (1 - f) + a[o + 1] * f) * (1 - g) + (a[o + MW] * (1 - f) + a[o + MW + 1] * f) * g) * st; }; };
     const sdFair = read('fair'), sdGreen = read('green'), sdBunk = read('bunk'), sdLand = read('land'), sdMarsh = read('marsh'), sdPath = read('path'), floor = read('floor');
     const sdTee = (x, y) => { const dx = Math.abs(x) - 3.2, dy = Math.abs(y + 1) - 4.6; return 1.3 - Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) - Math.min(Math.max(dx, dy), 0); };
@@ -121,7 +138,7 @@
     let stand = null; if (H.stand != null) {
       const L = 22, W = 8; let best = 99;
       for (let k = -12; k <= 12; k++) for (let e = 0; e < 26; e += 1.5) { const a = H.stand + k * .13, dx = Math.cos(a), dy = Math.sin(a); let d = 6; while (d < 40 && sdGreen(mx + dx * d, my + dy * d) > -11.5) d += .5; d += e;
-        let lo_ = 99, hi_ = -99, ok = true; for (let u = -6; u <= 6 && ok; u++) for (let v = 0; v <= 4; v++) { const x = mx + dx * (d + v * 2) - dy * u * 1.9, y = my + dy * (d + v * 2) + dx * u * 1.9, g = height(x, -y); lo_ = Math.min(lo_, g); hi_ = Math.max(hi_, g); if (sdLand(x, y) < 2.5 || sdBunk(x, y) > -1.5 || sdFair(x, y) > -2 || sdPath(x, y) > -.5 || big(x, y) || i === 2 && y > 300 && Math.abs(x - mix(12, S.lamp[0], (y - 330) / (S.lamp[1] - 330))) < 13 || g < .4 || trees.some(t => Math.hypot(t.x - x, t.z + y) < 2.4)) { ok = false; break; } }
+        let lo_ = 99, hi_ = -99, ok = true; for (let u = -6; u <= 6 && ok; u++) for (let v = 0; v <= 4; v++) { const x = mx + dx * (d + v * 2) - dy * u * 1.9, y = my + dy * (d + v * 2) + dx * u * 1.9, g = height(x, -y); lo_ = Math.min(lo_, g); hi_ = Math.max(hi_, g); if (sdLand(x, y) < 2.5 || sdBunk(x, y) > -1.5 || sdFair(x, y) > -2 || sdPath(x, y) > -.5 || big(x, y) || H.n === 18 && y > 300 && Math.abs(x - mix(12, S.lamp[0], (y - 330) / (S.lamp[1] - 330))) < 13 || g < .4 || trees.some(t => Math.hypot(t.x - x, t.z + y) < 2.4)) { ok = false; break; } }
         const cost = Math.abs(k) * .16 + e * .06 + Math.max(0, hi_ - lo_ - 1.2) * .5; if (ok && hi_ - lo_ < 3.5 && cost < best) { best = cost; stand = { x: mx + dx * d, z: -(my + dy * d), dx, dz: -dy, L, W, hi: hi_, lo: lo_ }; } }
       if (stand) { const s = stand; s.uv = (x, z) => { const X = x - s.x, Z = z - s.z; return [X * s.dz * -1 + Z * s.dx, X * s.dx + Z * s.dz]; }; s.at = (u, v) => [s.x - s.dz * u + s.dx * v, s.z + s.dx * u + s.dz * v]; s.has = (x, z, m) => { const q = s.uv(x, z); return Math.abs(q[0]) < L / 2 + m && q[1] > -m && q[1] < W + m; };
         for (let q = bushes.length; q--;) if (s.has(bushes[q].x, bushes[q].z, 1.4)) bushes.splice(q, 1); }
@@ -131,11 +148,11 @@
     const none = [], near = (x, z) => map.get(Math.floor(x / cell) * 4096 + Math.floor(z / cell)) || none;
 
     return {
-      i, n: H.n, H, S, far: D.far, wood: D.wood, name: H.name, par: H.par, note: H.note, sky: H.sky, bounds: { X0, X1, Y0, Y1 }, ax, ay, nx, ny, h, gx, gy,
+      i, n: H.n, H, S, far: isle.far, wide: isle.wide, wood: S.wood, name: H.name, par: H.par, note: H.note, sky: H.sky, bounds: { X0, X1, Y0, Y1 }, ax, ay, nx, ny, h, gx, gy,
       height, grad, surface, near, hole, holeR, wind, base: 0, trees, bushes, tufts, reeds, stand, drop: H.drop, green: { x: mx, z: -my }, play: [lo, hi],
       sd: { land: sdLand, fair: sdFair, green: sdGreen, bunk: sdBunk, tee: sdTee, marsh: sdMarsh, path: sdPath, floor },
       tee: { x: 0, z: 0, y: height(0, 0) }, aimAt: H.aim ? { x: H.aim[0], z: -H.aim[1] } : { x: hole.x, z: hole.z }, yards: H.card
     };
   }
-  G.Course = { HOLES, build, load, rng, noise, clamp, mix, ss };
+  G.Course = { HOLES, build, load, ready, trim, rng, noise, clamp, mix, ss };
 })(typeof window === 'undefined' ? globalThis : window);

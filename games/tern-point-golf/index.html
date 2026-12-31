@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Harbour Town Showdown</title>
-<meta name="claude:search" content="A three-hole 3D golf game for phones, played one-handed in portrait. Pull back and flick through the ball on the beat, read the wind and greens, and shape shots past marsh, oaks and bunkers. Holes 16, 17 and 18 of Harbour Town on Hilton Head Island, modelled from public map and laser survey data, with four golfers and the lighthouse, a daily round, a scorecard and two difficulty levels. Also: mobile golf, mini golf round, swipe golf.">
+<meta name="claude:search" content="An 18-hole 3D golf game for phones, played one-handed in portrait. Pull back and flick through the ball on the beat, read the wind and greens, and shape shots past marsh, oaks and bunkers. All 18 holes of Harbour Town on Hilton Head Island, modelled from public map and laser survey data, with seven golfers and the lighthouse, a daily round, a scorecard and two difficulty levels. Also: mobile golf, mini golf round, swipe golf.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a1a2c">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,10 +29,11 @@
 <div id="stats" hidden></div>
 
 <section id="home" class="scr">
-  <header><h1>Harbour<br>Town<br>Showdown</h1><p>16, 17 and 18.<br>One thumb.</p></header>
+  <header><h1>Harbour<br>Town<br>Showdown</h1><p>All 18 holes.<br>One thumb.</p></header>
   <div class="foot">
     <div id="recs"></div>
     <div class="cast" role="radiogroup" aria-label="Choose your golfer"></div>
+    <label class="pick"><span>Holes</span><select id="holes" aria-label="Which holes to play"></select></label>
     <button id="resume" class="go" hidden>Resume round</button>
     <button id="daily" class="go">Play today’s round</button>
     <div class="row"><button id="free">Random round</button><button id="opts">Settings</button><claude-share hidden><button>Share</button></claude-share></div>

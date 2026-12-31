@@ -2,7 +2,11 @@
 (function (G) {
   const T = THREE, { mix, clamp, rng, noise } = G.Course;
   const C = h => new T.Color(h), V3 = (x, y, z) => new T.Vector3(x, y, z);
+  // sun: compass bearing and height for the new holes, turned to face each hole; the last three keep their own directions
   const SKIES = {
+    morning: { az: 108, el: 24, top: '#2f66a8', mid: '#93b3cf', hor: '#f3d3a4', horB: '#bccbd6', sunC: '#ffdcae', light: 8.6, amb: 1.7, ground: '#6b6340', deep: '#0c3348', shal: '#4d736b', fog: .00062, cloud: .24, exp: .90 },
+    day: { az: 165, el: 42, top: '#2768b6', mid: '#86b2da', hor: '#d9e3e6', horB: '#bfd3e2', sunC: '#fff1d8', light: 8.8, amb: 1.75, ground: '#6b6642', deep: '#0b3850', shal: '#4c7d78', fog: .00045, cloud: .30, exp: .84 },
+    late: { az: 243, el: 29, top: '#2b60a4', mid: '#8fadca', hor: '#f2cf9b', horB: '#bcc4cd', sunC: '#ffd9a6', light: 8.8, amb: 1.6, ground: '#6b6040', deep: '#0c3147', shal: '#4d706a', fog: .00055, cloud: .30, exp: .90 },
     gold: { sun: [-0.955, 0.36, -0.28], top: '#2f5b97', mid: '#8fa6bd', hor: '#f3bd7c', horB: '#c3b2b0', sunC: '#ffcb96', light: 8.2, amb: 1.5, ground: '#6b5f40', deep: '#0c2f45', shal: '#4d7069', fog: 0.00062, cloud: .26, exp: .92 },
     amber: { sun: [0.30, 0.20, -0.94], top: '#2c4f8a', mid: '#8fa0ba', hor: '#f7a35c', horB: '#b3a4b0', sunC: '#ffcb9a', light: 9.4, amb: 1.6, ground: '#6b5a40', deep: '#0d2b42', shal: '#4d6a62', fog: 0.0006, cloud: .30, exp: .92 },
     dusk: { sun: [-0.93, 0.27, -0.12], top: '#28447c', mid: '#7f8fb0', hor: '#f58d4a', horB: '#a598ac', sunC: '#ffc795', light: 10, amb: 1.65, ground: '#66543f', deep: '#10283e', shal: '#486a6c', fog: 0.0007, cloud: .27, exp: .98 }
@@ -262,10 +266,10 @@
     function load(c, seed) {
       if (hole) { hole.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); scene.remove(hole); U.sdf.value.dispose(); U.sdf2.value.dispose(); }
       hole = new T.Group(); scene.add(hole); gone = []; bladeAt = null; blades.visible = false;
-      const S = SKIES[c.sky], sd = V3(...S.sun).normalize(), lin = 1 / Math.PI; gl.toneMappingExposure = S.exp;
+      const S = SKIES[c.sky], sd = (S.sun ? V3(...S.sun) : (() => { const a = S.az * Math.PI / 180 - c.S.th, e = S.el * Math.PI / 180; return V3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); })()).normalize(), lin = 1 / Math.PI; gl.toneMappingExposure = S.exp;
       U.sunD.value.copy(sd); U.sunC.value.copy(C(S.sunC)).multiplyScalar(S.light * lin); for (const k of ['top', 'mid', 'hor', 'horB', 'deep', 'shal']) U[k].value.set(S[k]); U.cloud.value = S.cloud; U.seed.value = (seed || 3) % 97 * .137;
       U.ambS.value.copy(C(S.top)).lerp(C(S.mid), .55).lerp(C(S.hor), .28).multiplyScalar(S.amb * .72); U.ambG.value.copy(C(S.ground)).multiplyScalar(S.amb * .5); U.fogC.value.copy(C(S.hor)).lerp(C(S.mid), .5); U.fogS.value.copy(C(S.sunC)).lerp(C(S.hor), .4); U.fogD.value = S.fog; scene.fog.color.copy(U.fogC.value); scene.fog.density = S.fog * .75;
-      sun.color.set(S.sunC); sun.intensity = S.light; bakeSky(c.sky + U.seed.value);
+      sun.color.set(S.sunC); sun.intensity = S.light; bakeSky(c.sky + U.seed.value + sd.x.toFixed(2));
       const b = c.bounds; U.rect.value.set(b.X0 - .5, b.Y0 - .5, c.S.w, c.S.h); [U.sdf.value, U.sdf2.value] = sdfTex(c); U.pathC.value.copy(C(c.n === 17 ? '#8f8a80' : '#c9b898')); const crowd = gallery(c); const occ = occTex(c, crowd.out); crowd.out.push(...crowd.seats); if (c.stand) hole.add(grandstand(c.stand));
       U.wind.value.set(c.wind[0], c.wind[1]); U.holeP.value.set(c.hole.x, c.hole.y, c.hole.z, c.holeR);
       const { nx, ny } = c, P = new Float32Array(nx * ny * 3), N = new Float32Array(nx * ny * 3), I = [];

@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id), show = (id, v) => $(id).hidden = !v, FT = 3.28084, calmUI = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { } };
   const KEY = 'harbour-town-1', save = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; const o = JSON.parse(localStorage.getItem('tern-point-1')); return o ? { opt: o.opt, taught: o.taught, pt: o.pt } : {}; } catch (e) { return {}; } })();
-  const opt = Object.assign({ diff: 'club', sound: true, left: false, who: 0 }, save.opt), best = Object.assign({}, save.best); let taught = save.taught || 0, rounds = save.plays || 0;
+  const opt = Object.assign({ diff: 'club', sound: true, left: false, who: 0, holes: '1-18' }, save.opt), best = Object.assign({}, save.best); let taught = save.taught || 0, rounds = save.plays || 0;
   const store = as => { try { localStorage.setItem(KEY, JSON.stringify({ opt, best, taught, plays: rounds, pt: save.pt, round: round ? round.done ? null : as ? Object.assign({}, round, as) : round : save.round || null })); } catch (e) { } };
 
   const W3 = World.create($('gl')), { scene, cam } = W3, man = Golfer.create(scene), fx = $('fx').getContext('2d');
@@ -50,20 +50,25 @@
 
   function loadHole(i, seed) {
     unreact();
-    const r = rng(seed * 31 + i * 977 + 5); r(); const a = r() * 6.28, sp = i === 1 ? 2 + r() * 3.6 : 1 + r() * 4;
+    const r = rng(seed * 31 + i * 977 + 5); r(); const a = r() * 6.28, sp = i === 16 ? 2 + r() * 3.6 : i > 14 ? 1 + r() * 4 : .5 + r() * 3.4; Course.trim(i);
     course = Course.build(i, r() * 4 | 0, [Math.sin(a) * sp, -Math.cos(a) * sp], tour() ? .054 : .07); W3.load(course, seed); drawMapBase(); Sfx.wind(sp); tracer.material.uniforms.o.value = 0;
   }
   let cutting = false; const cut = f => { if (cutting) return; cutting = true; $('cut').classList.add('on'); setTimeout(() => { cutting = false; f(); requestAnimationFrame(() => requestAnimationFrame(() => $('cut').classList.remove('on'))); }, 290); };
 
+  // move to a hole, waiting behind the curtain when its survey is still on the way
+  function toHole(i, f) {
+    if (cutting) return; if (Course.ready(i)) return cut(f); cutting = true; const c = $('cut'); c.classList.add('on', 'wait');
+    Course.load(i).then(() => { setTimeout(() => { cutting = false; f(); requestAnimationFrame(() => requestAnimationFrame(() => c.classList.remove('on', 'wait'))); }, 60); }, () => { cutting = false; c.classList.remove('on', 'wait'); toast('', 'That hole could not load. Check your connection and try again.', 3); });
+  }
+  const span_ = v => { const [a, b] = String(v).split('-').map(Number), ok = a >= 1 && b <= 18 && a <= b; return ok ? [a - 1, b - 1] : [0, 17]; }, nameOf = (a, b) => a === b ? 'Hole ' + (a + 1) : ({ '0-17': 'All 18', '0-8': 'Front nine', '9-17': 'Back nine', '15-17': 'Last three' })[a + '-' + b] || `Holes ${a + 1} to ${b + 1}`, parOf = (a, b) => Course.HOLES.slice(a, b + 1).reduce((t, h) => t + h.par, 0), bestKey = r => r.diff + (r.a === 15 && r.b === 17 ? '' : ':' + r.a + '-' + r.b);
   function startRound(kind, saved) {
-    save.round = null;
-    round = saved || { kind, seed: kind === 'daily' ? today() : Math.random() * 1e9 | 0, day: today(), diff: opt.diff, hole: 0, shots: 0, scores: [], drive: 0, close: null, pure: 0, swings: 0 };
-    cut(() => { show('home', 0); loadHole(round.hole, round.seed); if (saved && saved.at) { ball = { x: saved.at[0], z: saved.at[1], y: 0 }; enterHole(true); } else enterHole(); });
+    if (cutting) return; const [a, b] = span_(opt.holes), next = saved || { kind, a, b, seed: kind === 'daily' ? today() : Math.random() * 1e9 | 0, day: today(), diff: opt.diff, hole: a, shots: 0, scores: [], drive: 0, close: null, pure: 0, swings: 0 };
+    toHole(next.hole, () => { round = next; save.round = null; show('home', 0); show('card', 0); loadHole(round.hole, round.seed); if (saved && saved.at) { ball = { x: saved.at[0], z: saved.at[1], y: 0 }; enterHole(true); } else enterHole(); });
   }
   function enterHole(resumed) {
     clearT(); confetti = []; if (!resumed) { ball = { x: 0, z: 0, y: 0 }; round.shots = 0; round.at = null; }
     show('card', 0); show('hud', 1); $('hud').classList.add('off'); $('hn').textContent = course.n; $('hp').textContent = 'Par ' + course.par; man.show(true); man.set(0); man.look(0); store();
-    if (resumed) { address(true); return; }
+    if (round.hole < round.b) setTimeout(() => Course.load(round.hole + 1).catch(() => { }), 2500); if (resumed) { address(true); return; }
     $('in').textContent = course.name; $('ip').textContent = `Par ${course.par}, ${course.yards} yards`; $('it').textContent = course.note; show('intro', 1); address(true, true); setMode('fly'); hideAids();
   }
   function endFly() { if (mode !== 'fly' || cutting) return; const t = tMode; cut(() => { show('intro', 0); setMode('aim'); $('hud').classList.remove('off'); snap = true; refresh(); teach(); }); setMode('wait'); tMode = t; }
@@ -245,12 +250,15 @@
   const rel = n => n === 0 ? 'Even' : n > 0 ? '+' + n : '−' + -n;
   function endHole(pick) {
     if (pick) round.shots = Math.min(round.shots, course.par + 6);
-    round.scores.push({ s: round.shots, p: course.par, pick }); round.at = null; round.hole++; round.shots = 0; const last = round.hole > 2, tot = round.scores.reduce((a, h) => a + h.s, 0), n = round.scores.reduce((a, h) => a + h.s - h.p, 0); hideAids(); setMode('card'); pb = null; $('hud').classList.add('off'); show('stats', 0); show('tip', 0);
-    let msg = ''; if (last) { round.done = true; rounds++; const k = round.diff, old = best[k]; if (old == null || n < old) { best[k] = n; msg = old == null ? '' : 'New best round'; } if (round.drive > (best.drive || 0)) best.drive = round.drive; if (round.close != null && round.close < (best.close ?? 1e9)) best.close = round.close; if (round.kind === 'daily' && round.day === today()) { if (best.day !== round.day) { best.day = round.day; best.dayS = null; } best.dayS = best.dayS == null ? n : Math.min(best.dayS, n); } }
-    $('ch').textContent = last ? rel(n) + (msg ? '' : '') : `${rel(n)} thru ${round.hole}`; $('cp').textContent = last ? `${tot} strokes, par 11${msg ? '. ' + msg + '!' : ''}` : ['Next: 17, the par 3 along the marsh.', 'Next: 18, home to the lighthouse.'][round.hole - 1];
-    const cell = i => { const h = round.scores[i]; if (!h) return '<td>–</td>'; const d = h.s - h.p; return `<td><b class="${d < 0 ? 'u' : d > 0 ? 'o' : ''}">${h.s}</b></td>`; }, pars = Course.HOLES.map(h => h.par);
-    $('ct').innerHTML = `<table><tr><th>Hole</th><th>16</th><th>17</th><th>18</th><th>Total</th></tr><tr><td>Par</td>${pars.map(p => `<td>${p}</td>`).join('')}<td>11</td></tr><tr><td>You</td>${[0, 1, 2].map(cell).join('')}<td><b>${tot}</b></td></tr></table>` + (last ? `<div class="kv"><span><b>${round.drive ? round.drive + ' yd' : '–'}</b>Best drive</span><span><b>${round.close === 0 ? 'Holed' : round.close != null ? round.close + ' ft' : '–'}</b>Par 3 tee shot</span><span><b>${round.swings ? Math.round(round.pure / round.swings * 100) + '%' : '–'}</b>Pure strikes</span></div>` : '');
-    $('next').textContent = last ? 'Play again' : 'Next hole'; show('fin', last); show('card', 1); if (last) { Sfx.chime(n <= 0 ? 6 : 3); Sfx.clap(60); } store();
+    round.scores.push({ s: round.shots, p: course.par, pick }); round.at = null; round.hole++; round.shots = 0; const { a, b } = round, last = round.hole > b, tot = round.scores.reduce((a, h) => a + h.s, 0), n = round.scores.reduce((a, h) => a + h.s - h.p, 0); hideAids(); setMode('card'); pb = null; $('hud').classList.add('off'); show('stats', 0); show('tip', 0);
+    let msg = ''; if (last) { round.done = true; rounds++; const k = bestKey(round), dk = a === 15 && b === 17 ? 'dayS' : 'day:' + a + '-' + b, old = best[k]; if (old == null || n < old) { best[k] = n; msg = old == null ? '' : 'New best round'; } if (round.drive > (best.drive || 0)) best.drive = round.drive; if (round.close != null && round.close < (best.close ?? 1e9)) best.close = round.close; if (round.kind === 'daily' && round.day === today()) { if (best.day !== round.day) { for (const q in best) if (/^day/.test(q)) delete best[q]; best.day = round.day; } best[dk] = best[dk] == null ? n : Math.min(best[dk], n); } }
+    const nx = Course.HOLES[round.hole]; $('ch').textContent = last ? rel(n) : `${rel(n)} thru ${round.scores.length}`; $('cp').textContent = last ? `${nameOf(a, b)}: ${tot} strokes, par ${parOf(a, b)}${msg ? '. ' + msg + '!' : ''}` : `Next: hole ${nx.n}, par ${nx.par}, ${nx.card} yards.`;
+    $('ct').innerHTML = card(last) + (last ? `<div class="kv"><span><b>${round.drive ? round.drive + ' yd' : '–'}</b>Best drive</span><span><b>${round.close === 0 ? 'Holed' : round.close != null ? round.close + ' ft' : '–'}</b>Par 3 tee shot</span><span><b>${round.swings ? Math.round(round.pure / round.swings * 100) + '%' : '–'}</b>Pure strikes</span></div>` : '');
+    $('next').textContent = last ? 'Play again' : 'Next hole'; if (!last) Course.load(round.hole).catch(() => { }); show('fin', last); show('card', 1); if (last) { Sfx.chime(n <= 0 ? 6 : 3); Sfx.clap(60); } store();
+  }
+  function card(all) { // one table for each nine; between holes only the nine being played
+    const { a, b, scores } = round, out = [], at_ = round.hole - 1; for (const [p, q, t] of [[0, 8, 'Out'], [9, 17, 'In']]) { const f = Math.max(a, p), l = Math.min(b, q); if (f > l || !all && (at_ < f || at_ > l)) continue; const H = Course.HOLES.slice(f, l + 1), S = H.map((h, i) => scores[f + i - a]), sum = S.reduce((v, h) => v + (h ? h.s : 0), 0), end = a < 9 && b > 8 ? t : 'Total';
+      out.push(`<table class="${H.length > 5 ? 'nine' : ''}"><tr><th>Hole</th>${H.map(h => `<th>${h.n}</th>`).join('')}<th>${end}</th></tr><tr><td>Par</td>${H.map(h => `<td>${h.par}</td>`).join('')}<td>${H.reduce((v, h) => v + h.par, 0)}</td></tr><tr><td>You</td>${S.map(h => { if (!h) return '<td>–</td>'; const d = h.s - h.p; return `<td><b class="${d < 0 ? 'u' : d > 0 ? 'o' : ''}">${h.s}</b></td>`; }).join('')}<td><b>${sum}</b></td></tr></table>`); } return out.join('');
   }
   function toast(a, b, t, cls) { const e = $('toast'); e.className = (cls || '') + (rc ? ' up' : ''); e.children[0].textContent = a; e.children[1].textContent = b; void e.offsetWidth; e.classList.add('on'); toastT = t || 1.6; } let toastT = 0;
   function teach() { let m = ''; if (putting) m = (save.pt || 0) < 2 ? 'Beads roll downhill. Drag to aim, then pull back for pace' : ''; else if (taught < 3) m = ['Put your thumb on the ball and pull down', 'Flick up when the white ring meets the ball', 'Drag the view to aim. Crosswind is not in the guide'][taught]; if (putting) save.pt = (save.pt || 0) + 1; $('tip').textContent = m; show('tip', !!m); }
@@ -343,10 +351,10 @@
   addEventListener('keydown', e => { if (mode !== 'aim' || sw || cutting || !$('set').hidden || !$('shape').hidden || e.target.matches('input')) return; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { aim += (e.key === 'ArrowLeft' ? -1 : 1) * (putting ? .25 : .5) * DEG; placeMan(); refresh(); } if (e.key === 'ArrowUp') pickClub(-1); if (e.key === 'ArrowDown') pickClub(1); });
   const click = (id, f) => $(id).addEventListener('click', () => { Sfx.start(); if (!cutting) f(); });
   click('cu', () => pickClub(-1)); click('cl', () => pickClub(1)); click('map', toggleScout); click('daily', () => startRound('daily')); click('free', () => startRound('free')); click('resume', () => { if (save.round) startRound(save.round.kind, save.round); });
-  click('next', () => { if (round.done) startRound(round.kind === 'daily' ? 'daily' : 'free'); else cut(() => { loadHole(round.hole, round.seed); enterHole(); }); });
-  const goHome = () => cut(() => { clearT(); toastT = .01; pb = null; sw = null; const live = round && !round.done ? round : null; if (live && live.hole < 3) save.round = live; round = live; store(); round = null; for (const i of ['card', 'hud', 'set', 'tip', 'stats', 'intro', 'shape']) show(i, 0); home(); });
+  click('next', () => { if (round.done) startRound(round.kind === 'daily' ? 'daily' : 'free'); else toHole(round.hole, () => { loadHole(round.hole, round.seed); enterHole(); }); });
+  const goHome = () => cut(() => { clearT(); toastT = .01; pb = null; sw = null; const live = round && !round.done ? round : null; if (live && live.hole <= live.b) save.round = live; round = live; store(); round = null; for (const i of ['card', 'hud', 'set', 'tip', 'stats', 'intro', 'shape']) show(i, 0); home(); });
   click('quit', goHome); click('leave', goHome);
-  click('copy', () => { const n = round.scores.reduce((a, h) => a + h.s - h.p, 0), t = `Harbour Town Showdown${round.kind === 'daily' ? ', ' + new Date(round.day / 1e4 | 0, (round.day / 100 | 0) % 100 - 1, round.day % 100).toLocaleDateString() : ''}: ${rel(n)} (${round.scores.map(h => h.s).join(', ')}), ${round.diff === 'tour' ? 'Tour' : 'Club'} swing`; const done = v => { $('copy').textContent = v; setTimeout(() => $('copy').textContent = 'Copy score', 1600); }; try { navigator.clipboard.writeText(t).then(() => done('Copied'), () => done(t)); } catch (e) { done(t); } });
+  click('copy', () => { const n = round.scores.reduce((a, h) => a + h.s - h.p, 0), t = `Harbour Town Showdown${round.kind === 'daily' ? ', ' + new Date(round.day / 1e4 | 0, (round.day / 100 | 0) % 100 - 1, round.day % 100).toLocaleDateString() : ''}: ${nameOf(round.a, round.b)}, ${rel(n)} (${round.scores.map(h => h.s).join(', ')}), ${round.diff === 'tour' ? 'Tour' : 'Club'} swing`; const done = v => { $('copy').textContent = v; setTimeout(() => $('copy').textContent = 'Copy score', 1600); }; try { navigator.clipboard.writeText(t).then(() => done('Copied'), () => done(t)); } catch (e) { done(t); } });
   const openSet = () => { $('d' + (opt.diff === 'tour' ? 1 : 0)).checked = true; $('snd').checked = opt.sound; $('lef').checked = opt.left; for (const i of ['d0', 'd1']) $(i).disabled = !!round; show('leave', !!round); show('set', 1); };
   click('opts', openSet); click('menu', () => { if (mode === 'aim' && !sw) openSet(); }); click('ok', () => { show('set', 0); store(); if (round) { placeMan(); setClubUI(); } else records(); });
   { // the four golfers: tap a shirt to switch
@@ -361,14 +369,19 @@
   const addr0 = address; address = function (...a) { addr0(...a); show('shape', 0); setDot(); };
 
   function home() {
-    setMode('home'); rc = null; hideAids(); loadHole(2, 3); { const x = 13, z = -384; ball = { x, y: course.height(x, z) + R, z }; aim = Math.atan2(course.S.lamp[0] - 14 - x, course.S.lamp[1] + z); club = BAG[5]; surf = 'fairway'; man.show(true); man.setClub(club); placeMan(); man.set(0); man.play('idle', { yaw: .34, x: -.55, cut: 1 }); } snap = true; show('home', 1); show('load', 0); show('resume', !!save.round); $('daily').classList.toggle('go', !save.round);
+    setMode('home'); rc = null; hideAids(); loadHole(17, 3); { const x = 13, z = -384; ball = { x, y: course.height(x, z) + R, z }; aim = Math.atan2(course.S.lamp[0] - 14 - x, course.S.lamp[1] + z); club = BAG[5]; surf = 'fairway'; man.show(true); man.setClub(club); placeMan(); man.set(0); man.play('idle', { yaw: .34, x: -.55, cut: 1 }); } snap = true; show('home', 1); show('load', 0); show('resume', !!save.round); if (save.round) $('resume').textContent = `Resume at hole ${save.round.hole + 1}`; $('daily').classList.toggle('go', !save.round);
     records();
   }
   function records() {
-    const v = []; if (best.day === today() && best.dayS != null) v.push([rel(best.dayS), 'Today']); if (best[opt.diff] != null) v.push([rel(best[opt.diff]), 'Best round']); if (best.drive) v.push([best.drive, 'Longest drive, yd']); if (best.close != null) v.push([best.close, 'Closest tee shot, ft']); $('recs').innerHTML = v.slice(0, 4).map(x => `<span><b>${x[0]}</b>${x[1]}</span>`).join('');
+    const v = []; const [a, b] = span_(opt.holes), dk = a === 15 && b === 17 ? 'dayS' : 'day:' + a + '-' + b, bk = bestKey({ diff: opt.diff, a, b }); if (best.day === today() && best[dk] != null) v.push([rel(best[dk]), 'Today']); if (best[bk] != null) v.push([rel(best[bk]), a === b ? 'Best here' : 'Best round']); if (best.drive) v.push([best.drive, 'Longest drive, yd']); if (best.close != null) v.push([best.close, 'Closest tee shot, ft']); $('recs').innerHTML = v.slice(0, 4).map(x => `<span><b>${x[0]}</b>${x[1]}</span>`).join('');
   }
-  if (save.round && (!save.round.seed || save.round.hole > 2)) save.round = null;
-  Sfx.mute(!opt.sound); resize(); $('home').classList.add('busy'); Promise.all([man.loaded, W3.loaded, Course.load('course/harbour.json')]).then(() => { home(); $('home').classList.remove('busy'); requestAnimationFrame(t => { last = t; frame(t); }); }, () => { $('load').textContent = 'The course could not load. Check your connection and reload.'; });
+  if (save.round && save.round.a == null && save.round.hole < 3) Object.assign(save.round, { a: 15, b: 17, hole: save.round.hole + 15 }); // a round begun when the game had three holes
+  if (save.round && (!save.round.seed || !(save.round.hole >= save.round.a && save.round.hole <= save.round.b && save.round.b < 18))) save.round = null;
+  { // which holes to play
+    const e = $('holes'), o = (v, t) => { const q = document.createElement('option'); q.value = v; q.textContent = t; return q; }; for (const v of ['1-18', '1-9', '10-18', '16-18']) e.append(o(v, nameOf(...span_(v)))); for (const h of Course.HOLES) e.append(o(h.n + '-' + h.n, `Hole ${h.n}, par ${h.par}`)); { const [a, b] = span_(opt.holes); opt.holes = `${a + 1}-${b + 1}`; } e.value = opt.holes; if (!e.value) e.value = opt.holes = '1-18';
+    e.addEventListener('change', () => { opt.holes = e.value; store(); records(); Sfx.ui(); Course.load(span_(opt.holes)[0]).catch(() => { }); });
+  }
+  Sfx.mute(!opt.sound); resize(); $('home').classList.add('busy'); Promise.all([man.loaded, W3.loaded, Course.load(17)]).then(() => { home(); Course.load(save.round ? save.round.hole : span_(opt.holes)[0]).catch(() => { }); $('home').classList.remove('busy'); requestAnimationFrame(t => { last = t; frame(t); }); }, () => { $('load').textContent = 'The course could not load. Check your connection and reload.'; });
   document.body.classList.toggle('left', !!opt.left);
-  window.TernPoint = { hold: false, w3: W3, man, get s() { return { mode, ball, aim, club: club.id, need, putting, puttMax, round, surf, lastRes, pv, course, sw, pb }; }, step, fps: () => quality, info: () => W3.gl.info, setAim: a => { aim = a; placeMan(); refresh(); }, jump: h => { round.hole = h; loadHole(h, round.seed); enterHole(); }, put: (x, z) => { ball.x = x; ball.z = z; address(true); }, by: ballScreen, max: pullMax, span: () => span };
+  window.TernPoint = { hold: false, w3: W3, man, get s() { return { mode, ball, aim, club: club.id, need, putting, puttMax, round, surf, lastRes, pv, course, sw, pb }; }, step, fps: () => quality, info: () => W3.gl.info, setAim: a => { aim = a; placeMan(); refresh(); }, jump: h => Course.load(h).then(() => { round = round || { kind: 'free', a: h, b: h, seed: 5, day: 0, diff: opt.diff, scores: [], drive: 0, close: null, pure: 0, swings: 0 }; show('home', 0); round.hole = h; loadHole(h, round.seed); enterHole(); }), put: (x, z) => { ball.x = x; ball.z = z; address(true); }, by: ballScreen, max: pullMax, span: () => span };
 }
