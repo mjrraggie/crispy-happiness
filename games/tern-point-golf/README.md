@@ -15,3 +15,10 @@ An 18-hole 3D golf game for phones, played one-handed in portrait: the full 18, 
 Credits: golfer from the [Microsoft Rocketbox avatar library](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, notice in `golfer/LICENSE-rocketbox.txt`). Trees, bark and leaf textures from [EZ-Tree](https://github.com/dgreenheck/ez-tree) (MIT, notice in `trees/LICENSE-ez-tree.txt`). Spectators and movements are from the Rocketbox library too. Course map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), through [Overture Maps](https://overturemaps.org/). Ground heights and imagery from the [USGS](https://www.usgs.gov/3d-elevation-program) (public domain). Rendering uses [three.js](https://threejs.org/) (MIT). The sunrise and sunset skies and the woodland floor are from [Poly Haven](https://polyhaven.com/) (CC0). Grass, the daytime sky and sounds are generated in code.
 
 Made for personal play. Not affiliated with Harbour Town Golf Links or The Sea Pines Resort.
+
+## Installable web app
+
+`site/` holds what turns the game into a home screen app: icon, manifest, offline copy (`sw.js`), and bundled three.js and fonts.
+`python3 tools/build_site.py` puts the game and `site/` together in `docs/` at the top of the repository, the folder GitHub Pages
+serves. Run it after every change to the game and commit `docs/`. `node tools/build_icon.js` redraws the icon.
+An installed copy fetches a new version in the background and switches to it the next time it is opened.

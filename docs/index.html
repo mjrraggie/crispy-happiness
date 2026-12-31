@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbour Town Showdown</title>
+<meta name="description" content="An 18-hole 3D golf game for phones, played one-handed.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a1a2c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Harbour Town">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="fx"></canvas>
+
+<div id="hud" hidden>
+  <div id="plaque"><b id="hn">1</b><span><i id="hp">Par 4</i><i id="hs">Shot 1</i></span></div>
+  <div id="dist"><b id="dn">0</b><i id="du">yd</i><span id="dp"></span></div>
+  <button id="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div id="wind" aria-label="Wind"><svg viewBox="-20 -20 40 40"><g id="wa"><path d="M0-14 8 9 0 4-8 9z"/></g></svg><span><b id="wn">0</b> mph</span></div>
+  <button id="map" aria-label="Look at the landing area"><canvas id="mc"></canvas></button>
+  <div id="clubs"><button id="cu" aria-label="Longer club"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button><div id="cc"><b id="cn">Driver</b><i id="cd">266 yd</i></div><button id="cl" aria-label="Shorter club"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+  <div id="lie"></div>
+  <button id="spin" aria-label="Shape the shot"><span id="sb"><i></i></span><em id="st">Straight</em></button>
+</div>
+<div id="shape" hidden><div id="big"><i></i></div><p id="sx">Straight, normal height</p><div><button id="s0">Reset</button><button id="s1" class="go">Done</button></div></div>
+<div id="tip" hidden></div>
+<div id="toast" aria-live="polite"><b></b><span></span></div>
+<div id="stats" hidden></div>
+
+<section id="home" class="scr">
+  <header><h1 aria-label="Harbour Town Showdown"><svg viewBox="0 0 384 198" aria-hidden="true"><path fill="#e0e0e0" d="M12.18,194L15.35,195.32L15.35,170.31L12.18,168.99Z"/><path fill="#ffffff" d="M15.35,195.32L35.97,195.82L35.97,170.81L15.35,170.31Z"/><path fill="#bdbdbd" d="M35.97,195.82L51.83,194L51.83,168.99L35.97,170.81Z"/><path fill="#b61c22" d="M12.18,168.99L15.35,170.31L15.35,148.35L12.18,147.03Z"/><path fill="#cf2027" d="M15.35,170.31L35.97,170.81L35.97,148.85L15.35,148.35Z"/><path fill="#99181d" d="M35.97,170.81L51.83,168.99L51.83,147.03L35.97,148.85Z"/><path fill="#e0e0e0" d="M12.18,147.03L15.35,148.35L15.35,125.17L12.18,123.85Z"/><path fill="#ffffff" d="M15.35,148.35L35.97,148.85L35.97,125.67L15.35,125.17Z"/><path fill="#bdbdbd" d="M35.97,148.85L51.83,147.03L51.83,123.85L35.97,125.67Z"/><path fill="#b61c22" d="M12.18,123.85L15.35,125.17L15.35,103.21L12.18,101.89Z"/><path fill="#cf2027" d="M15.35,125.17L35.97,125.67L35.97,103.71L15.35,103.21Z"/><path fill="#99181d" d="M35.97,125.67L51.83,123.85L51.83,101.89L35.97,103.71Z"/><path fill="#e0e0e0" d="M12.18,101.89L15.35,103.21L15.35,81.86L12.18,80.54Z"/><path fill="#ffffff" d="M15.35,103.21L35.97,103.71L35.97,82.36L15.35,81.86Z"/><path fill="#bdbdbd" d="M35.97,103.71L51.83,101.89L51.83,80.54L35.97,82.36Z"/><path fill="#b61c22" d="M12.18,80.54L15.35,81.86L5.87,71.02L0.89,68.95Z"/><path fill="#cf2027" d="M15.35,81.86L35.97,82.36L38.22,71.81L5.87,71.02Z"/><path fill="#99181d" d="M35.97,82.36L51.83,80.54L63.11,68.95L38.22,71.81Z"/><path fill="#b61c22" d="M0.89,68.95L5.87,71.02L5.87,63.39L0.89,61.33Z"/><path fill="#cf2027" d="M5.87,71.02L38.22,71.81L38.22,64.19L5.87,63.39Z"/><path fill="#99181d" d="M38.22,71.81L63.11,68.95L63.11,61.33L38.22,64.19Z"/><path fill="#e0e0e0" d="M12.18,61.33L15.35,62.64L15.35,48.61L12.18,47.3Z"/><path fill="#ffffff" d="M15.35,62.64L35.97,63.15L35.97,49.12L15.35,48.61Z"/><path fill="#bdbdbd" d="M35.97,63.15L51.83,61.33L51.83,47.3L35.97,49.12Z"/><path fill="#14202b" d="M18.92,51.73H32.79v6.6H18.92z"/><path fill="#14202b" d="M39.14,51.73H49.05v6.6H39.14z"/><rect x="23.6" y="157.4" width="3.6" height="6.6" fill="#14202b"/><rect x="23.6" y="112.26" width="3.6" height="6.6" fill="#14202b"/><path fill="#121c26" d="M10.65,47.3L14.07,48.71L14.07,46.88L10.65,45.47Z"/><path fill="#14202b" d="M14.07,48.71L36.27,49.26L36.27,47.43L14.07,46.88Z"/><path fill="#0f1820" d="M36.27,49.26L53.35,47.3L53.35,45.47L36.27,47.43Z"/><rect x="29" y="35.47" width="6" height="10" fill="#ffdf94"/><rect x="19.41" y="32.47" width="1.5" height="13.6" fill="#fff"/><rect x="26.73" y="32.47" width="1.5" height="13.6" fill="#fff"/><rect x="36.48" y="32.47" width="1.5" height="13.6" fill="#fff"/><rect x="43.19" y="32.47" width="1.5" height="13.6" fill="#fff"/><path fill="#7eac9d" d="M16.45,33.07L18.93,33.68L31.39,18.45L31.27,18.43Z"/><path fill="#8fc4b2" d="M18.93,33.68L35.11,33.92L32.15,18.47L31.39,18.45Z"/><path fill="#6a9184" d="M35.11,33.92L47.55,33.07L32.73,18.43L32.15,18.47Z"/><rect x="31.2" y="11.43" width="1.6" height="8" fill="#fff"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><defs><g id="ink" stroke-width="1.95"><path transform="translate(91.64 98.5) rotate(-13.16) matrix(2.41 0 -0.48 2.7 -15.64 0)" d="M1.5,-17L0,0M10.5,-19C9.6,-12 9.4,-5 10,0M-1.5,-7.6C3,-9 7,-10 12.5,-10.4"/><path transform="translate(119.32 92.4) rotate(-11.7) matrix(2.41 0 -0.48 2.7 -12.03 0)" d="M8,-8.4C4,-11 0,-7 .5,-3C1,.6 5,1 7.6,-4M8.6,-9C7.6,-5 7.4,-1 10.4,-.6"/><path transform="translate(140.98 88.14) rotate(-10.55) matrix(2.41 0 -0.48 2.7 -9.63 0)" d="M1.2,-9L1,0M1,-5C2,-8 4.6,-10 7.4,-8.4"/><path transform="translate(163.12 84.25) rotate(-9.36) matrix(2.41 0 -0.48 2.7 -12.51 0)" d="M2,-19C1.2,-12 1,-6 1,0M1,-5C3,-10 9.2,-10 9.2,-5C9.2,0 3,1.6 1,-2"/><path transform="translate(188.14 80.43) rotate(-8.01) matrix(2.41 0 -0.48 2.7 -12.51 0)" d="M5,-9C1,-9 .5,-6 .5,-4C.5,-1 2.5,.3 5,.3C8,.3 9.5,-2 9.5,-4.5C9.5,-7.5 7.5,-9 5,-9"/><path transform="translate(213.17 77.21) rotate(-6.65) matrix(2.41 0 -0.48 2.7 -12.51 0)" d="M1,-9C.4,-3 1,.3 4,.3C7,.3 8,-4 8.4,-9C8,-4 8,-.6 10.6,-.6"/><path transform="translate(235.31 74.86) rotate(-5.44) matrix(2.41 0 -0.48 2.7 -9.63 0)" d="M1.2,-9L1,0M1,-5C2,-8 4.6,-10 7.4,-8.4"/><path transform="translate(269.6 72.16) rotate(-3.56) matrix(2.41 0 -0.48 2.7 -18.65 0)" d="M0,-16.5C4,-21 11,-16 18.5,-20.5M10,-18.4C8.4,-12 7.6,-5 7.6,0"/><path transform="translate(300.77 70.69) rotate(-1.84) matrix(2.41 0 -0.48 2.7 -12.51 0)" d="M5,-9C1,-9 .5,-6 .5,-4C.5,-1 2.5,.3 5,.3C8,.3 9.5,-2 9.5,-4.5C9.5,-7.5 7.5,-9 5,-9"/><path transform="translate(330.61 70.17) rotate(-0.19) matrix(2.41 0 -0.48 2.7 -17.33 0)" d="M1,-9C.4,-3 1.5,.3 3.6,.3C6,.3 7,-4 7.2,-7.4C7,-3 8,.3 10,.3C12.6,.3 13.8,-5 13,-9.6"/><path transform="translate(359.97 70.49) rotate(1.44) matrix(2.41 0 -0.48 2.7 -12.03 0)" d="M1.2,-9L1,0M1,-5C2.5,-9.6 7.6,-10.6 7.9,-6L8,-1.6C8.2,-.2 9,-.2 10.6,-.8"/><path transform="translate(135.77 157.12) rotate(-10.83) matrix(2.54 0 -0.51 2.85 -15.77 0)" d="M11.6,-16.4C9.6,-20.8 2.4,-20.2 2.2,-15.2C2,-10.4 10.4,-10.4 9.8,-4.8C9.2,.8 1.6,1.2 -1.4,-2.8"/><path transform="translate(164.5 152.02) rotate(-9.29) matrix(2.54 0 -0.51 2.85 -12.97 0)" d="M2.4,-19.4C1.6,-12 1.2,-6 1,0M1.1,-4.6C2.6,-9.6 7.6,-10.6 7.9,-6L8,-1.6C8.2,-.2 9,-.2 10.6,-.8"/><path transform="translate(190.7 148.07) rotate(-7.87) matrix(2.54 0 -0.51 2.85 -13.22 0)" d="M5,-9C1,-9 .5,-6 .5,-4C.5,-1 2.5,.3 5,.3C8,.3 9.5,-2 9.5,-4.5C9.5,-7.5 7.5,-9 5,-9"/><path transform="translate(222.23 144.19) rotate(-6.16) matrix(2.54 0 -0.51 2.85 -18.31 0)" d="M1,-9C.4,-3 1.5,.3 3.6,.3C6,.3 7,-4 7.2,-7.4C7,-3 8,.3 10,.3C12.6,.3 13.8,-5 13,-9.6"/><path transform="translate(254.02 141.25) rotate(-4.41) matrix(2.54 0 -0.51 2.85 -13.48 0)" d="M8,-8.2C5,-10.8 .6,-8 .5,-3.8C.5,.8 5.4,1.2 7.8,-4M10,-19C8.8,-12 8,-5 8.4,-1.4C8.6,-.2 9.4,-.2 10.8,-.8"/><path transform="translate(280.72 139.53) rotate(-2.94) matrix(2.54 0 -0.51 2.85 -13.22 0)" d="M5,-9C1,-9 .5,-6 .5,-4C.5,-1 2.5,.3 5,.3C8,.3 9.5,-2 9.5,-4.5C9.5,-7.5 7.5,-9 5,-9"/><path transform="translate(312.26 138.39) rotate(-1.2) matrix(2.54 0 -0.51 2.85 -18.31 0)" d="M1,-9C.4,-3 1.5,.3 3.6,.3C6,.3 7,-4 7.2,-7.4C7,-3 8,.3 10,.3C12.6,.3 13.8,-5 13,-9.6"/><path transform="translate(343.28 138.2) rotate(0.51) matrix(2.54 0 -0.51 2.85 -12.72 0)" d="M1.2,-9L1,0M1,-5C2.5,-9.6 7.6,-10.6 7.9,-6L8,-1.6C8.2,-.2 9,-.2 10.6,-.8"/></g></defs><use href="#ink" x="-0.75" y="0.55"/><use href="#ink" x="-0.25" y="0.18"/><use href="#ink" x="0.25" y="-0.18"/><use href="#ink" x="0.75" y="-0.55"/><g stroke-width="1.7"><path d="M74.62,40.62L112.35,31.87L150.08,24.48L187.81,18.47L225.54,13.84L263.27,10.58L301,8.69L338.73,8.17L376.46,9.03"/><path d="M85.4,183.98L121.4,175.97L157.39,169.21L193.39,163.7L229.39,159.44L265.39,156.43L301.38,154.67L337.38,154.17L373.38,154.91"/></g></g></svg></h1></header>
+  <div class="foot">
+    <div id="recs"></div>
+    <div class="cast" role="radiogroup" aria-label="Choose your golfer"></div>
+    <button id="resume" class="go" hidden>Resume round</button>
+    <button id="daily" class="go">Play today’s round</button>
+    <div class="row"><button id="free">Random round</button><button id="opts">Settings</button></div>
+    <p class="fine" id="load">Loading the course…</p>
+  </div>
+</section>
+<section id="start" class="scr dim" hidden><div class="sheet"><h2 id="sh"></h2>
+  <h3 id="sl">Holes</h3><div id="spans" role="radiogroup" aria-labelledby="sl"></div><select id="holes" aria-label="Or play just part of the course"></select>
+  <h3 id="tl">Tees</h3><div id="tees" role="radiogroup" aria-labelledby="tl"></div>
+  <button id="teeoff" class="go">Tee off</button><button id="back">Back</button></div></section>
+<section id="intro" class="scr" hidden><div><h2 id="in"></h2><p id="ip"></p><p id="it"></p></div></section>
+<section id="card" class="scr dim" hidden><div class="sheet"><h2 id="ch"></h2><p id="cp"></p><div id="ct"></div><button id="next" class="go">Next hole</button><div class="row" id="fin" hidden><button id="copy">Copy score</button><button id="quit">Home</button></div></div></section>
+<section id="set" class="scr dim" hidden><div class="sheet"><h2>Settings</h2>
+  <fieldset><legend>Golfer</legend><div class="cast" role="radiogroup" aria-label="Choose your golfer"></div></fieldset>
+  <fieldset><legend>Swing</legend><label><input type="radio" name="diff" id="d0" value="club"><span><b>Club</b> Wider timing, putting line, slightly larger hole</span></label><label><input type="radio" name="diff" id="d1" value="tour"><span><b>Tour</b> Tight timing, no pin marker, true-size hole</span></label></fieldset>
+  <label class="tog"><span>Sound</span><input type="checkbox" id="snd"></label><label class="tog"><span>Left-handed golfer</span><input type="checkbox" id="lef"></label>
+  <button id="ok" class="go">Done</button><button id="leave" hidden>Leave round</button><p class="cred">Made for fun, not affiliated with Harbour Town Golf Links. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Overture Maps; terrain and imagery from USGS; people from Microsoft Rocketbox; trees from EZ-Tree; skies and woodland floor from Poly Haven.</p></div></section>
+<div id="cut"></div>
+<noscript>This game needs JavaScript.</noscript>
+<script src="three.min.js"></script>
+<script src="physics.js"></script><script src="course.js"></script><script src="nature.js"></script><script src="town.js"></script><script src="post.js"></script><script src="world.js"></script><script src="golfer.js"></script><script src="audio.js"></script><script src="game.js"></script>
+<script>if('serviceWorker'in navigator)addEventListener('load',()=>setTimeout(()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),4000))</script>
+</body>
+</html>
