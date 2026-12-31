@@ -31,7 +31,7 @@
   // skin lets a little red light round the edge of a shadow; cloth catches light at its rim
   function flesh(m, kind, def, fur) {
     m.onBeforeCompile = s => {
-      s.uniforms.uDet = { value: detail() }; if (fur) { s.uniforms.uFur = { value: fur }; s.uniforms.uLen = { value: def.fur }; }
+      BH.light.probe.patch(s); s.uniforms.uDet = { value: detail() }; if (fur) { s.uniforms.uFur = { value: fur }; s.uniforms.uLen = { value: def.fur }; }
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;' + (fur ? 'attribute float aL; varying float vL; uniform float uLen; uniform sampler2D uFur;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position;' + (fur ? 'vL=aL; transformed+=(normalize(normal)*.72+vec3(0.,-.62,.10)*aL)*uLen*aL;' : ''));
       const head = kind !== 'b';
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
