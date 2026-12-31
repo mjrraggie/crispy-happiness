@@ -2,7 +2,7 @@
 (function (G) {
   const T = THREE, V3 = (x, y, z) => new T.Vector3(x, y, z), S = 1 / 2000;
   const bytes = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
-  const SUN = `uniform sampler2D sunT;uniform mat4 sunM;uniform vec3 sunR;
+  const SUN = `uniform highp sampler2D sunT;uniform mat4 sunM;uniform vec3 sunR;
     float sunVis(vec3 p,float r){vec3 q=(sunM*vec4(p,1.)).xyz;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)return 1.;vec2 e=sunR.xy*r;float z=q.z-sunR.z*r;
       return(step(z,texture2D(sunT,q.xy).r)+step(z,texture2D(sunT,q.xy+e).r)+step(z,texture2D(sunT,q.xy-e).r)+step(z,texture2D(sunT,q.xy+vec2(e.x,-e.y)).r)+step(z,texture2D(sunT,q.xy+vec2(-e.x,e.y)).r))*.2;}`;
   function create(gl, U, FOG, OUT) {
@@ -94,7 +94,7 @@
     /* the view from the sun: depth of everything that can block it, then the light that reaches each spot of ground */
     const W = 3072, H = 2048, sunRT = new T.WebGLRenderTarget(W, H, { depthTexture: new T.DepthTexture(W, H, T.UnsignedIntType), magFilter: T.NearestFilter, minFilter: T.NearestFilter, generateMipmaps: false }), cam = new T.OrthographicCamera(); let shRT = null;
     const groundM = new T.ShaderMaterial({ side: T.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false, uniforms: Object.assign({ occ: { value: null }, skyV: { value: null }, sunV: { value: new T.Matrix3() } }, U), vertexShader: 'varying vec3 w,n;varying vec2 v;uniform vec4 rect;void main(){w=position;n=normal;v=(vec2(position.x,-position.z)-rect.xy)/rect.zw;gl_Position=vec4(v*2.-1.,0.,1.);}',
-      fragmentShader: `varying vec3 w,n;varying vec2 v;uniform sampler2D sunT,occ,skyV;uniform mat4 sunM;uniform mat3 sunV;uniform vec3 sunR,sunD;
+      fragmentShader: `varying vec3 w,n;varying vec2 v;uniform highp sampler2D sunT;uniform sampler2D occ,skyV;uniform mat4 sunM;uniform mat3 sunV;uniform vec3 sunR,sunD;
       void main(){vec3 N=normalize(n),l=sunV*N;vec2 g=-l.xy/max(l.z,.05);g*=min(1.,9./max(length(g),.001));vec3 q=(sunM*vec4(w+N*.06,1.)).xyz;float a0=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,s=0.,m=0.;
       for(int i=0;i<20;i++){float r=1.3*sqrt((float(i)+.5)/20.),a=a0+float(i)*2.39996;vec2 o=vec2(cos(a),sin(a))*r;float z=texture2D(sunT,q.xy+o*sunR.xy).r,h=(q.z-z)/sunR.z-dot(g,o)-.35;if(h>0.){s+=h;m+=1.;}}
       float vis=1.;if(m>0.){float R=clamp(s/m*.0052,.07,1.1);vis=0.;for(int i=0;i<32;i++){float r=R*sqrt((float(i)+.5)/32.),a=a0+float(i)*2.39996;vec2 o=vec2(cos(a),sin(a))*r;float h=(q.z-texture2D(sunT,q.xy+o*sunR.xy).r)/sunR.z-dot(g,o)-.30;vis+=h>0.?0.:1.;}vis/=32.;}

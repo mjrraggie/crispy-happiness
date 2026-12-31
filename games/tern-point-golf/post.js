@@ -15,8 +15,9 @@
     const P = { col: { value: main.texture }, dep: { value: main.depthTexture }, fxT: { value: fx.texture }, src: { value: null }, glow: { value: B[0].texture }, px: { value: new T.Vector2() }, tanV: { value: new T.Vector2() }, nf: { value: new T.Vector2() }, camW: { value: new T.Matrix4() }, full: { value: 1 }, up: { value: 0 }, tone: { value: new T.Vector4(1, 1, 1, 1) }, mist: { value: 0 }, shaft: { value: 1 }, pr: { value: 1 } };
     Object.assign(U, { mist: P.mist, shaft: P.shaft, warm: P.tone });
     const mk = (f, tone) => new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: !!tone, uniforms: Object.assign({}, U, P), vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;uniform vec2 px;' + f });
-    const LIN = 'uniform sampler2D dep;uniform vec2 nf,tanV;float lin(vec2 q){float d=texture2D(dep,q).r;return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}';
-    const fxM = mk(`${LIN}uniform mat4 camW,sunM;uniform sampler2D sunT;uniform vec3 sunD,sunR;uniform float mist;
+    // highp matters: Safari reads a plain sampler2D at half precision, which turns flat ground into steps
+    const LIN = 'uniform highp sampler2D dep;uniform vec2 nf,tanV;float lin(vec2 q){float d=texture2D(dep,q).r;return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}';
+    const fxM = mk(`${LIN}uniform mat4 camW,sunM;uniform highp sampler2D sunT;uniform vec3 sunD,sunR;uniform float mist;
       vec3 vp(vec2 q){return vec3((q*2.-1.)*tanV,-1.)*lin(q);}
       void main(){vec2 f=mod(floor(gl_FragCoord.xy),4.);float j=mod(f.x*5.+f.y*7.+floor(f.y*.5)*3.,16.)/16.+.03;float z=lin(u);vec3 p=vec3((u*2.-1.)*tanV,-1.)*z;float ao=1.;
       if(z<260.){vec3 a=vp(u+vec2(px.x,0.))-p,b=p-vp(u-vec2(px.x,0.)),c=vp(u+vec2(0.,px.y))-p,d=p-vp(u-vec2(0.,px.y));vec3 dx=abs(a.z)<abs(b.z)?a:b,dy=abs(c.z)<abs(d.z)?c:d;vec3 n=normalize(cross(dx,dy));
@@ -26,10 +27,10 @@
       for(int i=0;i<14;i++){float t0=L*pow(float(i)/14.,1.5),t1=L*pow(float(i+1)/14.,1.5),t=mix(t0,t1,j);vec3 w=C+v*t;vec3 q=(sunM*vec4(w,1.)).xyz;float s=q.x<0.||q.x>1.||q.y<0.||q.y>1.?.6:step(q.z-sunR.z*.8,texture2D(sunT,q.xy).r);
         float de=(.0019*exp(-max(w.y,0.)*.035)+mist*.030*exp(-max(w.y+.2,0.)*1.15)*smoothstep(4.,26.,t))*(t1-t0);lit+=s*de*tr;tr*=exp(-de);}
       gl_FragColor=vec4(ao,lit,z,1.-tr);}`);
-    const downM = mk(`uniform sampler2D src;uniform float up;void main(){vec3 c=vec3(0.);float w=0.;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*px;vec3 t=min(texture2D(src,u+o).rgb,vec3(24.));if(up<.5){float l=max(t.r,max(t.g,t.b));t*=smoothstep(.75,2.4,l);float k=1./(1.+l);c+=t*k;w+=k;}else{c+=t;w+=1.;}}gl_FragColor=vec4(c/w,1.);}`);
+    const downM = mk(`uniform sampler2D src;uniform float up;void main(){vec3 c=vec3(0.);float w=0.;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)*px;vec3 t=clamp(texture2D(src,u+o).rgb,0.,24.);if(up<.5){float l=max(t.r,max(t.g,t.b));t*=smoothstep(.75,2.4,l);float k=1./(1.+l);c+=t*k;w+=k;}else{c+=t;w+=1.;}}gl_FragColor=vec4(c/w,1.);}`);
     const upM = mk(`uniform sampler2D src;void main(){vec3 c=texture2D(src,u).rgb*4.;c+=(texture2D(src,u+vec2(px.x,0.)).rgb+texture2D(src,u-vec2(px.x,0.)).rgb+texture2D(src,u+vec2(0.,px.y)).rgb+texture2D(src,u-vec2(0.,px.y)).rgb)*2.;c+=texture2D(src,u+px).rgb+texture2D(src,u-px).rgb+texture2D(src,u+vec2(px.x,-px.y)).rgb+texture2D(src,u+vec2(-px.x,px.y)).rgb;gl_FragColor=vec4(c/16.*.62,1.);}`); upM.blending = T.CustomBlending; upM.blendSrc = upM.blendDst = T.OneFactor; upM.transparent = true;
     const endM = mk(`${LIN}uniform sampler2D col,fxT,glow;uniform vec3 sunC,sunD,ambS;uniform mat4 camW;uniform vec4 tone;uniform float full,shaft,time,pr;
-      void main(){vec3 c=texture2D(col,u).rgb;float z=lin(u);
+      void main(){vec3 c=max(texture2D(col,u).rgb,0.);float z=lin(u);
       if(full>.5){vec4 s=vec4(0.);float w=0.;for(int i=0;i<4;i++){vec2 o=(vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.)+(fract(gl_FragCoord.xy*.5)-.5)*0.)*px;vec4 t=texture2D(fxT,u+o);float k=exp(-abs(t.b-z)/(z*.04+.04))+.0005;s+=t*k;w+=k;}s/=w;
         float l=dot(c,vec3(.3,.59,.11)),ao=mix(s.r,1.,.45*smoothstep(.25,1.1,l));c*=mix(vec3(ao),vec3(1.),vec3(.10,.05,.02));
         vec3 v=normalize(mat3(camW)*vec3((u*2.-1.)*tanV,-1.));float m=max(dot(v,sunD),0.),ph=.16+.42*pow(m,3.)+.45*pow(m,14.),far=z>2000.?.45:1.;c=c*(1.-s.a*.45*far)+(sunC*s.g*ph*shaft*1.1+ambS*s.a*.30)*far;}
