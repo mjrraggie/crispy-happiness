@@ -22,3 +22,7 @@ Made for personal play. Not affiliated with Harbour Town Golf Links or The Sea P
 `python3 tools/build_site.py` puts the game and `site/` together in `docs/` at the top of the repository, the folder GitHub Pages
 serves. Run it after every change to the game and commit `docs/`. `node tools/build_icon.js` redraws the icon.
 An installed copy fetches a new version in the background and switches to it the next time it is opened.
+
+## The console game
+
+The TV and controller version, with multiplayer, is a separate game in `../harbour-town-console`. Changing one does not change the other.
