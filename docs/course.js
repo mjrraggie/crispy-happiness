@@ -96,7 +96,10 @@
       const a = M.h; x = clamp(x - X0, 0, MW - 1); y = clamp(y - Y0, 0, MH - 1); const u = Math.min(x | 0, MW - 2), v = Math.min(y | 0, MH - 2), p = cub(x - u), q = cub(y - v); let s = 0;
       for (let m = 0; m < 4; m++) { const r = clamp(v + m - 1, 0, MH - 1) * MW; for (let k = 0; k < 4; k++) s += p[k] * q[m] * a[r + clamp(u + k - 1, 0, MW - 1)]; } return s;
     };
-    const tE = pads.map(t => survey(t[0], t[1] - .5)), smooth = (x, y) => { let h = survey(x, y); const l = sdLand(x, y); if (l > .6) h = Math.max(h, .12); let w = 0, v = 0; pads.forEach((t, k) => { if (Math.abs(y - t[1]) < 9 && Math.abs(x - t[0]) < 9) { const q = ss(-3, 0, pad(t, x, y)); w += q; v += q * tE[k]; } }); if (w > 0) h = mix(h, v / w, Math.min(1, w)); return h; };
+    const faced = (x, y) => ss(-7.5, -4.6, sdGreen(x, y));
+    const tE = pads.map(t => survey(t[0], t[1] - .5)), smooth = (x, y) => { let h = survey(x, y); const l = sdLand(x, y); if (l > .6) h = Math.max(h, .12); let w = 0, v = 0; pads.forEach((t, k) => { if (Math.abs(y - t[1]) < 9 && Math.abs(x - t[0]) < 9) { const q = ss(-3, 0, pad(t, x, y)); w += q; v += q * tE[k]; } }); if (w > 0) h = mix(h, v / w, Math.min(1, w)); return face(x, y, h); };
+    // the 13th's green stands over its bunker on railroad ties: level turf to the edge, then straight down to the sand
+    function face(x, y, h) { if (H.n !== 13) return h; const b = sdBunk(x, y); if (b < -1.5 || b > 4) return h; const m = faced(x, y); if (m <= 0) return h; const e = .5; let a = sdBunk(x + e, y) - sdBunk(x - e, y), c = sdBunk(x, y + e) - sdBunk(x, y - e); const l = Math.hypot(a, c) || 1; a /= l; c /= l; const to = b < -.78 ? survey(x + a * (-1.5 - b), y + c * (-1.5 - b)) : survey(x + a * Math.max(0, 2.8 - b), y + c * Math.max(0, 2.8 - b)) - .14 * ss(4, 2, b); return mix(h, to, m); }
     // uneven grid: fine around the green, coarse elsewhere, shared by the picture and the ball
     let mx = 0, my = 0; for (const g of S.green) { mx += g[0] / S.green.length; my += g[1] / S.green.length; }
     const F = H.fairway, fx = F.map(f => f[0]), lo = Math.min(-12, mx - 22, ...fx) - 26, hi = Math.max(12, mx + 22, ...fx) + 26;
@@ -108,6 +111,7 @@
       const a = Math.max(0, k - 1), b = Math.min(nx - 1, k + 1), c = Math.max(0, j - 1), d = Math.min(ny - 1, j + 1);
       gx[j * nx + k] = (h[j * nx + b] - h[j * nx + a]) / (ax[b] - ax[a]); gy[j * nx + k] = (h[d * nx + k] - h[c * nx + k]) / (ay[d] - ay[c]);
     }
+    let vx = gx, vy = gy; if (H.n === 13) { vx = gx.slice(); vy = gy.slice(); for (let j = 0; j < ny; j++) for (let k = 0; k < nx; k++) { const x = ax[k], y = ay[j], b = sdBunk(x, y); if (b < -5 || b > 5 || faced(x, y) < .02) continue; const m = b > -1.5 && b < 2.8 ? .2 : 1, o = j * nx + k; vx[o] = (survey(x + .6, y) - survey(x - .6, y)) / 1.2 * m; vy[o] = (survey(x, y + .6) - survey(x, y - .6)) / 1.2 * m; } } // the turf behind the ties is lit as the level ground it is
     const idx = (arr, a, b) => { const n = Math.ceil((b - a) * 4) + 2, t = new Uint16Array(n); let k = 0; for (let q = 0; q < n; q++) { while (k < arr.length - 2 && arr[k + 1] <= a + q / 4) k++; t[q] = k; } return v => { let c = t[clamp((v - a) * 4 | 0, 0, n - 1)]; while (c < arr.length - 2 && arr[c + 1] < v) c++; return c; }; };
     const ix = idx(ax, X0, X1), iy = idx(ay, Y0, Y1);
     const height = (x, z) => {
@@ -175,7 +179,7 @@
 
     return {
       i, n: H.n, H, S, far: isle.far, wide: isle.wide, wood: S.wood, name: H.name, par: H.par, note: H.note, sky: H.sky, bounds: { X0, X1, Y0, Y1 }, ax, ay, nx, ny, h, gx, gy,
-      height, grad, surface, near, hole, holeR, wind, base: 0, trees, bushes, tufts, reeds, stand, drop: H.drop, green: { x: mx, z: -my }, play: [lo, hi],
+      height, grad, surface, near, vx, vy, faced: H.n === 13 ? faced : null, hole, holeR, wind, base: 0, trees, bushes, tufts, reeds, stand, drop: H.drop, green: { x: mx, z: -my }, play: [lo, hi],
       sd: { land: sdLand, fair: sdFair, green: sdGreen, bunk: sdBunk, tee: sdTee, marsh: sdMarsh, path: sdPath, floor },
       tee: { x: TX, z: -TY, y: height(TX, -TY) }, set: SETS[set] || SETS[0], tees: pads.map((t, k) => ({ x: t[0], z: -t[1], y: height(t[0], -t[1]), set: SETS[k] })), aimAt, yards: T0[2]
     };

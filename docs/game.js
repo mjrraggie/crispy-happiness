@@ -6,7 +6,7 @@
   const opt = Object.assign({ diff: 'club', sound: true, left: false, who: 0, holes: '1-18', tee: 0 }, save.opt), best = Object.assign({}, save.best); let taught = save.taught || 0, rounds = save.plays || 0;
   const store = as => { try { localStorage.setItem(KEY, JSON.stringify({ opt, best, taught, plays: rounds, pt: save.pt, round: round ? round.done ? null : as ? Object.assign({}, round, as) : round : save.round || null })); } catch (e) { } };
 
-  const W3 = World.create($('gl')), { scene, cam } = W3, man = Golfer.create(scene), fx = $('fx').getContext('2d');
+  const W3 = World.create($('gl')), { scene, cam } = W3, man = Golfer.create(scene, opt), fx = $('fx').getContext('2d');
   let vw = 1, vh = 1, dpr = 1, quality = 1, fixedQ = false, qWas = 0;
   function resize() { vw = innerWidth; vh = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); W3.gl.setPixelRatio(dpr * quality); W3.gl.setSize(vw, vh, false); cam.aspect = vw / vh; cam.updateProjectionMatrix(); $('fx').width = vw * dpr; $('fx').height = vh * dpr; if (course) { drawMapBase(); dirty = true; } }
 
@@ -145,7 +145,7 @@
   function ballScreen() { return W3.project(ball.x, ball.y, ball.z, vw, vh); }
   function down(e) {
     Sfx.start(); if (mode === 'fly') return endFly(); if (rc && rc.skip && rc.t > .3) { const q = rc.skip; rc.skip = null; q(); return; } if (mode === 'hit') { holdFast = true; return; } if (sw && e.isPrimary) { sw = null; man.set(0); } if (mode !== 'aim' || sw || cutting) return; // a new first finger means the last one was lost
-    const y = e.clientY, b = ballScreen(); try { $('gl').setPointerCapture(e.pointerId); } catch (_) { }
+    if (putting) show('tip', 0); const y = e.clientY, b = ballScreen(); try { $('gl').setPointerCapture(e.pointerId); } catch (_) { }
     if (!scout && y > b[1] - 46) sw = { id: e.pointerId, x0: e.clientX, y0: y, max: clamp((vh - 14 - y) / 1.1, 70, pullMax()), pts: [[e.clientX, y, e.timeStamp]], st: 'back', p: 0, beat0: 0, nb: 0 };
     else sw = { id: e.pointerId, st: 'aim', x: e.clientX, y, a: aim, moved: 0 };
   }
@@ -271,7 +271,8 @@
       out.push(`<table class="${H.length > 5 ? 'nine' : ''}"><tr><th>Hole</th>${H.map(h => `<th>${h.n}</th>`).join('')}<th>${end}</th></tr><tr><td>Par</td>${H.map(h => `<td>${h.par}</td>`).join('')}<td>${H.reduce((v, h) => v + h.par, 0)}</td></tr><tr><td>You</td>${S.map(h => { if (!h) return '<td>–</td>'; const d = h.s - h.p; return `<td><b class="${d < 0 ? 'u' : d > 0 ? 'o' : ''}">${h.s}</b></td>`; }).join('')}<td><b>${sum}</b></td></tr></table>`); } return out.join('');
   }
   function toast(a, b, t, cls) { const e = $('toast'); e.className = (cls || '') + (rc ? ' up' : ''); e.children[0].textContent = a; e.children[1].textContent = b; void e.offsetWidth; e.classList.add('on'); toastT = t || 1.6; } let toastT = 0;
-  function teach() { let m = ''; if (putting) m = (save.pt || 0) < 2 ? 'Beads roll downhill. Drag to aim, then pull back for pace' : ''; else if (taught < 3) m = ['Put your thumb on the ball and pull down', 'Flick up when the white ring meets the ball', 'Drag the view to aim. Crosswind is not in the guide'][taught]; if (putting) save.pt = (save.pt || 0) + 1; $('tip').textContent = m; show('tip', !!m); }
+  function teach() { let m = ''; if (putting) m = (save.pt || 0) < 2 ? 'Beads roll downhill. Drag to aim, pull back for pace' : ''; else if (taught < 3) m = ['Put your thumb on the ball and pull down', 'Flick up when the white ring meets the ball', 'Drag the view to aim. Crosswind is not in the guide'][taught]; if (putting) save.pt = (save.pt || 0) + 1; $('tip').firstChild.textContent = m; $('tip').classList.toggle('putt', putting); show('tip', !!m); }
+  $('tip').addEventListener('click', () => { if (putting) save.pt = 2; else taught = Math.max(taught, 3); show('tip', 0); store(); Sfx.ui(); }); // a tap puts the tips away for good
 
   /* ---------- camera ---------- */
   const cp = new T.Vector3(0, 30, 60), cl = new T.Vector3(), tp = new T.Vector3(), tl = new T.Vector3(); let fov = 56, tf = 56, snap = true;
@@ -346,7 +347,7 @@
       dots.visible = !!pv; dots.material.uniforms.s.value = dpr * quality * 1.1; const rv = pv && (!putting || s); ringM.visible = !!rv; if (rv) { const d = cam.position.distanceTo(vB.set(pv.x, pv.y, pv.z)), sc = putting ? .1 : clamp(d * .022, .7, 4.5); ringM.position.set(pv.x, pv.y + .05, pv.z); ringM.scale.setScalar(sc * (1 + Math.sin(tMode * 5) * .05)); }
       gridL.visible = bead.visible = putting; bead.material.uniforms.t.value += dt; bead.material.uniforms.s.value = dpr * quality; 
       const want = (s ? (s.st === 'down' ? (s.p2 ?? s.pow) : s.p) : 0) * span, g = putting ? want * .9 : want > 0 ? .16 + .84 * Math.pow(Math.min(1, want), .75) : 0, cur = man.s, sp = s && s.st === 'down' ? 40 : 16; man.set(cur + (g - cur) * Math.min(1, dt * sp), s && s.st === 'down' ? 1 : 0); man.trail(s && s.st === 'down' ? 1 : 0); }
-    if (follow > 0) { follow = Math.min(1, follow + dt * (putting ? 1.6 : 1.4)); const e = 1 - Math.pow(1 - follow, putting ? 3 : 2.4), pw = pb ? pb.pow ?? .1 : .1; man.set(-(putting ? .75 * pw : mix(.3, 1, Math.min(1, pw))) * e); man.trail(follow < .4 ? 1 : 0); look += ((putting ? .35 : follow > .3 ? 1 : 0) - look) * Math.min(1, dt * 7); man.look(look); }
+    if (follow > 0) { follow = Math.min(1, follow + dt * (putting ? 1.6 : 1.4 * man.pace)); const e = 1 - Math.pow(1 - follow, putting ? 3 : 2.4), pw = pb ? pb.pow ?? .1 : .1; man.set(-(putting ? .75 * pw : mix(.3, 1, Math.min(1, pw))) * e); man.trail(follow < .4 ? 1 : 0); look += ((putting ? .35 : follow > .3 ? 1 : 0) - look) * Math.min(1, dt * 7); man.look(look); }
     $('hud').classList.toggle('sw', !!sw && sw.st !== 'aim'); camera(dt); if (pb && !putting && pb.t > pb.tl && mode === 'hit') W3.openView(course, ball); W3.U.crowdR.value = pb && pb.cutIn ? pb.cam.D * .9 : 3.5; { const mr = man.root.position; man.show(!!rc || !(putting && /hit|drop/.test(mode) && Math.hypot(cam.position.x - mr.x, cam.position.z - mr.z) < 1.5)); man.update(dt); } drawTracer();
     const d = cam.position.distanceTo(vB.set(ball.x, ball.y, ball.z)), px = R / d / Math.tan(cam.fov / 2 * DEG) * vh / 2, s = clamp((mode === 'hit' && !putting ? 3 : 4) / px, 1, 60); ballM.scale.setScalar(s); const gy = Math.max(0, course.height(ball.x, ball.z)), hgt = ball.y - gy - R; const up = surf === 'tee' && !putting && !pb && /^(DR|3W)$/.test(club.id) ? .036 : 0; peg.visible = up > 0 && mode === 'aim'; if (up) peg.position.set(ball.x, ball.y + up - R + .002, ball.z); ballM.position.set(ball.x, ball.y + up + (hgt < .3 && mode !== 'drop' ? (s - 1) * R * .9 : 0), ball.z); ballM.visible = mode !== 'home' && !(pb && pb.done && pb.sim.result === 'water'); ballS.visible = ballM.visible && mode !== 'drop'; ballS.position.set(ball.x, gy + .012, ball.z); ballS.scale.setScalar(R * s * 3.2 * (1 + hgt * .02)); ballS.material.opacity = clamp(.9 - hgt * .012, .25, .9);
     for (let i = 0; i < PN; i++) { const v = pV[i]; if (v[3] <= 0) continue; v[3] -= dt; v[1] -= 9.8 * dt; { const q = Math.exp(-dt * .9); v[0] *= q; v[2] *= q; } pP[i * 3] += v[0] * dt; pP[i * 3 + 1] += v[1] * dt; pP[i * 3 + 2] += v[2] * dt; if (v[3] <= 0) pP[i * 3 + 1] = -99; } pG.attributes.position.needsUpdate = true; parts.material.uniforms.h.value = vh * dpr * quality;
