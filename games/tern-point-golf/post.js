@@ -21,7 +21,7 @@
       vec3 vp(vec2 q){return vec3((q*2.-1.)*tanV,-1.)*lin(q);}
       void main(){vec2 f=mod(floor(gl_FragCoord.xy),4.);float j=mod(f.x*5.+f.y*7.+floor(f.y*.5)*3.,16.)/16.+.03;float z=lin(u);vec3 p=vec3((u*2.-1.)*tanV,-1.)*z;float ao=1.;
       if(z<260.){vec3 a=vp(u+vec2(px.x,0.))-p,b=p-vp(u-vec2(px.x,0.)),c=vp(u+vec2(0.,px.y))-p,d=p-vp(u-vec2(0.,px.y));vec3 dx=abs(a.z)<abs(b.z)?a:b,dy=abs(c.z)<abs(d.z)?c:d;vec3 n=normalize(cross(dx,dy));
-        float R=mix(.55,2.4,smoothstep(4.,60.,z)),rs=clamp(R/z/tanV.y*.5,.004,.11),s=0.;for(int i=0;i<10;i++){float r=(float(i)+j)/10.,an=float(i)*2.39996+j*6.2832;vec2 o=vec2(cos(an)*px.x/px.y,sin(an))*rs*r;vec2 q=u+o;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)continue;vec3 v=vp(q)-p;float l=dot(v,v);s+=max(0.,dot(v,n)-.006*z)/(l+.02*R)*smoothstep(R*R*2.2,R*R*.4,l);}
+        float R=mix(.55,2.4,smoothstep(4.,60.,z)),rs=clamp(R/z/tanV.y*.5,.004,.11),s=0.;for(int i=0;i<10;i++){float r=(float(i)+j)/10.,an=float(i)*2.39996+j*6.2832;vec2 o=vec2(cos(an)*px.x/px.y,sin(an))*rs*r;vec2 q=u+o;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)continue;vec3 v=vp(q)-p;float l=dot(v,v);s+=max(0.,dot(v,n)-.006*z-.020)/(l+.02*R)*smoothstep(R*R*2.2,R*R*.4,l);}
         ao=clamp(1.-s*R*.17,0.,1.);ao=mix(ao,1.,smoothstep(90.,250.,z));}
       vec3 C=camW[3].xyz,v=normalize(mat3(camW)*p);float L=min(length(p),130.),lit=0.,tr=1.;
       for(int i=0;i<14;i++){float t0=L*pow(float(i)/14.,1.5),t1=L*pow(float(i+1)/14.,1.5),t=mix(t0,t1,j);vec3 w=C+v*t;vec3 q=(sunM*vec4(w,1.)).xyz;float s=q.x<0.||q.x>1.||q.y<0.||q.y>1.?.6:step(q.z-sunR.z*.8,texture2D(sunT,q.xy).r);

@@ -6,7 +6,7 @@
   const opt = Object.assign({ diff: 'club', sound: true, left: false, who: 0, holes: '1-18', tee: 0 }, save.opt), best = Object.assign({}, save.best); let taught = save.taught || 0, rounds = save.plays || 0;
   const store = as => { try { localStorage.setItem(KEY, JSON.stringify({ opt, best, taught, plays: rounds, pt: save.pt, round: round ? round.done ? null : as ? Object.assign({}, round, as) : round : save.round || null })); } catch (e) { } };
 
-  const W3 = World.create($('gl')), { scene, cam } = W3, man = Golfer.create(scene), fx = $('fx').getContext('2d');
+  const W3 = World.create($('gl')), { scene, cam } = W3, man = Golfer.create(scene, opt), fx = $('fx').getContext('2d');
   let vw = 1, vh = 1, dpr = 1, quality = 1, fixedQ = false, qWas = 0;
   function resize() { vw = innerWidth; vh = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); W3.gl.setPixelRatio(dpr * quality); W3.gl.setSize(vw, vh, false); cam.aspect = vw / vh; cam.updateProjectionMatrix(); $('fx').width = vw * dpr; $('fx').height = vh * dpr; if (course) { drawMapBase(); dirty = true; } }
 
@@ -145,7 +145,7 @@
   function ballScreen() { return W3.project(ball.x, ball.y, ball.z, vw, vh); }
   function down(e) {
     Sfx.start(); if (mode === 'fly') return endFly(); if (rc && rc.skip && rc.t > .3) { const q = rc.skip; rc.skip = null; q(); return; } if (mode === 'hit') { holdFast = true; return; } if (sw && e.isPrimary) { sw = null; man.set(0); } if (mode !== 'aim' || sw || cutting) return; // a new first finger means the last one was lost
-    const y = e.clientY, b = ballScreen(); try { $('gl').setPointerCapture(e.pointerId); } catch (_) { }
+    if (putting) show('tip', 0); const y = e.clientY, b = ballScreen(); try { $('gl').setPointerCapture(e.pointerId); } catch (_) { }
     if (!scout && y > b[1] - 46) sw = { id: e.pointerId, x0: e.clientX, y0: y, max: clamp((vh - 14 - y) / 1.1, 70, pullMax()), pts: [[e.clientX, y, e.timeStamp]], st: 'back', p: 0, beat0: 0, nb: 0 };
     else sw = { id: e.pointerId, st: 'aim', x: e.clientX, y, a: aim, moved: 0 };
   }
@@ -271,7 +271,8 @@
       out.push(`<table class="${H.length > 5 ? 'nine' : ''}"><tr><th>Hole</th>${H.map(h => `<th>${h.n}</th>`).join('')}<th>${end}</th></tr><tr><td>Par</td>${H.map(h => `<td>${h.par}</td>`).join('')}<td>${H.reduce((v, h) => v + h.par, 0)}</td></tr><tr><td>You</td>${S.map(h => { if (!h) return '<td>–</td>'; const d = h.s - h.p; return `<td><b class="${d < 0 ? 'u' : d > 0 ? 'o' : ''}">${h.s}</b></td>`; }).join('')}<td><b>${sum}</b></td></tr></table>`); } return out.join('');
   }
   function toast(a, b, t, cls) { const e = $('toast'); e.className = (cls || '') + (rc ? ' up' : ''); e.children[0].textContent = a; e.children[1].textContent = b; void e.offsetWidth; e.classList.add('on'); toastT = t || 1.6; } let toastT = 0;
-  function teach() { let m = ''; if (putting) m = (save.pt || 0) < 2 ? 'Beads roll downhill. Drag to aim, then pull back for pace' : ''; else if (taught < 3) m = ['Put your thumb on the ball and pull down', 'Flick up when the white ring meets the ball', 'Drag the view to aim. Crosswind is not in the guide'][taught]; if (putting) save.pt = (save.pt || 0) + 1; $('tip').textContent = m; show('tip', !!m); }
+  function teach() { let m = ''; if (putting) m = (save.pt || 0) < 2 ? 'Beads roll downhill. Drag to aim, pull back for pace' : ''; else if (taught < 3) m = ['Put your thumb on the ball and pull down', 'Flick up when the white ring meets the ball', 'Drag the view to aim. Crosswind is not in the guide'][taught]; if (putting) save.pt = (save.pt || 0) + 1; $('tip').firstChild.textContent = m; $('tip').classList.toggle('putt', putting); show('tip', !!m); }
+  $('tip').addEventListener('click', () => { if (putting) save.pt = 2; else taught = Math.max(taught, 3); show('tip', 0); store(); Sfx.ui(); }); // a tap puts the tips away for good
 
   /* ---------- camera ---------- */
   const cp = new T.Vector3(0, 30, 60), cl = new T.Vector3(), tp = new T.Vector3(), tl = new T.Vector3(); let fov = 56, tf = 56, snap = true;
